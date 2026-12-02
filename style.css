@@ -114,6 +114,17 @@ main {
   margin-bottom: 8px;
 }
 
+.ganancia-mes-box {
+  background: linear-gradient(135deg, #f4faff 0%, #e8f5e9 100%);
+}
+
+.ganancia-valor {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--success);
+  margin: 6px 0;
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;

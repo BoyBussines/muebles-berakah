@@ -1,8 +1,8 @@
 const PIN_ADMIN = "1234";
-const CLAVE_INV = "berakah_inv_v4";
-const CLAVE_FAC = "berakah_fac_v4";
-const CLAVE_CLI = "berakah_cli_v4";
-const CLAVE_OP_INGRESOS = "berakah_op_ingresos_v4";
+const CLAVE_INV = "berakah_inv_v6";
+const CLAVE_FAC = "berakah_fac_v6";
+const CLAVE_CLI = "berakah_cli_v6";
+const CLAVE_OP_INGRESOS = "berakah_op_ingresos_v6";
 
 const inventarioInicial = [
   { id: 1, nombre: "Sala Modular Confort", cat: "Salas", precio: 2450000, stock: 5, medidas: "240 x 160 x 85 cm", mat: "Madera y tela gris" },

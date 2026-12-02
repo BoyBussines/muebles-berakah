@@ -310,6 +310,68 @@ function renderCotizacion() {
   document.getElementById("total-cotizacion").textContent = formatoCOP(total);
 }
 
+function imprimirFactura(numero) {
+  const fac = facturas.find((f) => f.numero === numero);
+  if (!fac) return;
+
+  const ventana = window.open("", "_blank", "width=420,height=640");
+  if (!ventana) return;
+
+  const filas = fac.items
+    .map(
+      (it) => `
+      <tr>
+        <td>${it.cant}x ${it.nombre}</td>
+        <td style="text-align:right;">${formatoCOP(it.subtotal)}</td>
+      </tr>`
+    )
+    .join("");
+
+  ventana.document.write(`
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+      <meta charset="UTF-8">
+      <title>${fac.numero} - Muebles BERAKAH</title>
+      <style>
+        body { font-family: Arial, sans-serif; padding: 16px; color: #111; font-size: 13px; }
+        h2 { margin: 0 0 4px; text-align: center; }
+        .center { text-align: center; color: #444; margin-bottom: 12px; }
+        .linea { border-top: 1px dashed #333; margin: 10px 0; }
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 4px 0; vertical-align: top; }
+        .total { font-size: 16px; font-weight: bold; }
+      </style>
+    </head>
+    <body>
+      <h2>Muebles BERAKAH</h2>
+      <div class="center">Lugar de Bendición para tu hogar<br>Factura: <strong>${fac.numero}</strong></div>
+      <div>Fecha: ${fac.fecha}</div>
+      <div>Cliente: <strong>${fac.cliente}</strong></div>
+      <div>Cédula: <strong>${fac.cedula}</strong></div>
+      <div>Teléfono: <strong>${fac.telefono || "Sin teléfono"}</strong></div>
+      <div>Medio de pago: <strong>${fac.metodo}</strong></div>
+      <div class="linea"></div>
+      <table>${filas}</table>
+      <div class="linea"></div>
+      <table>
+        <tr class="total"><td>Total (Sin IVA):</td><td style="text-align:right;">${formatoCOP(fac.total)}</td></tr>
+        <tr><td>Dinero pagado:</td><td style="text-align:right;">${formatoCOP(fac.dineroPagado)}</td></tr>
+        <tr><td>Devuelta:</td><td style="text-align:right;">${formatoCOP(fac.devuelta)}</td></tr>
+      </table>
+      <div class="center" style="margin-top:16px;">¡Gracias por su compra!</div>
+      <script>
+        window.onload = function() {
+          window.print();
+          window.onafterprint = function() { window.close(); };
+        };
+      <\/script>
+    </body>
+    </html>
+  `);
+  ventana.document.close();
+}
+
 function registrarFactura() {
   const msg = document.getElementById("mensaje-pedido");
   if (cotizacion.length === 0) {
@@ -340,12 +402,15 @@ function registrarFactura() {
     if (prod) prod.stock = Math.max(prod.stock - item.cant, 0);
   });
 
+  const ahora = new Date();
   const numero = `FAC-${String(facturas.length + 1).padStart(3, "0")}`;
-  const fecha = new Date().toLocaleString("es-CO");
+  const fecha = ahora.toLocaleString("es-CO");
 
-  facturas.unshift({
+  const nuevaFactura = {
     numero,
     fecha,
+    anio: ahora.getFullYear(),
+    mes: ahora.getMonth(),
     cedula,
     cliente: nombreCliente,
     telefono,
@@ -362,7 +427,9 @@ function registrarFactura() {
       subtotal: i.precioUnitario * i.cant
     })),
     total
-  });
+  };
+
+  facturas.unshift(nuevaFactura);
 
   cotizacion = [];
   document.getElementById("cliente-cedula").value = "";
@@ -379,7 +446,8 @@ function registrarFactura() {
   if (adminAutenticado) renderAdmin();
 
   msg.style.color = "var(--success)";
-  msg.textContent = `${numero} registrada • Tel: ${telefono} • Pago: ${metodo} • Devuelta: ${formatoCOP(devuelta)}`;
+  msg.textContent = `${numero} registrada • Pago: ${metodo} • Devuelta: ${formatoCOP(devuelta)}`;
+  imprimirFactura(numero);
 }
 
 /* --- ADMINISTRADOR --- */
@@ -435,6 +503,28 @@ function eliminarMueble(id) {
 }
 
 function renderAdmin() {
+  // Ganancias del mes actual
+  const ahora = new Date();
+  const mesActual = ahora.getMonth();
+  const anioActual = ahora.getFullYear();
+  const nombreMes = ahora.toLocaleDateString("es-CO", { month: "long", year: "numeric" });
+
+  document.getElementById("etiqueta-mes-actual").textContent = nombreMes;
+
+  const facturasMes = facturas.filter((f) => {
+    if (typeof f.mes === "number" && typeof f.anio === "number") {
+      return f.mes === mesActual && f.anio === anioActual;
+    }
+    return true;
+  });
+
+  const gananciasMes = facturasMes.reduce((acc, f) => acc + f.total, 0);
+  document.getElementById("conteo-facturas-mes").textContent = `Facturas del mes: ${facturasMes.length}`;
+  document.getElementById("ganancias-mes").textContent = formatoCOP(gananciasMes);
+  document.getElementById("detalle-ganancias-mes").textContent =
+    `${facturasMes.length} ${facturasMes.length === 1 ? "factura registrada" : "facturas registradas"} en ${nombreMes} (Sin IVA).`;
+
+  // Auditoría de ingresos del operario al inventario
   document.getElementById("conteo-ingresos-op").textContent =
     `Ingresos del operario al inventario: ${registrosOperarioInv.length}`;
 
@@ -448,6 +538,27 @@ function renderAdmin() {
       .join("");
   }
 
+  // Apartado de Clientes: solo cédula + nombre
+  const entradasClientes = Object.entries(clientes);
+  document.getElementById("total-clientes").textContent = entradasClientes.length;
+  const tbodyClientes = document.getElementById("tabla-clientes-admin");
+
+  if (entradasClientes.length === 0) {
+    tbodyClientes.innerHTML = `<tr><td colspan="2" class="specs">No hay clientes registrados.</td></tr>`;
+  } else {
+    tbodyClientes.innerHTML = entradasClientes
+      .map(([cedula, info]) => {
+        const nombre = typeof info === "string" ? info : info.nombre;
+        return `
+          <tr>
+            <td><strong>${cedula}</strong></td>
+            <td>${nombre}</td>
+          </tr>`;
+      })
+      .join("");
+  }
+
+  // Inventario
   document.getElementById("total-referencias").textContent = muebles.length;
 
   const tbody = document.getElementById("tabla-inventario");
@@ -470,9 +581,10 @@ function renderAdmin() {
     )
     .join("");
 
+  // Facturas realizadas (solo administrador)
   document.getElementById("total-facturas").textContent = facturas.length;
   const recaudado = facturas.reduce((acc, f) => acc + f.total, 0);
-  document.getElementById("total-recaudado").textContent = `Recaudado: ${formatoCOP(recaudado)}`;
+  document.getElementById("total-recaudado").textContent = `Total histórico: ${formatoCOP(recaudado)}`;
 
   const listaFacturas = document.getElementById("lista-facturas");
   if (facturas.length === 0) {
@@ -486,7 +598,10 @@ function renderAdmin() {
       <div class="factura-card">
         <div class="factura-head">
           <span>${f.numero} • ${f.cliente} (CC: ${f.cedula})</span>
-          <span style="color:var(--primary-dark);">Total: ${formatoCOP(f.total)}</span>
+          <div class="action-group">
+            <span style="color:var(--primary-dark);">Total: ${formatoCOP(f.total)}</span>
+            <button class="btn btn-secondary btn-sm" onclick="imprimirFactura('${f.numero}')">Imprimir</button>
+          </div>
         </div>
         <div class="specs">
           Tel: <strong>${f.telefono || "Sin teléfono"}</strong> • ${f.fecha} • Medio de venta: <strong>${f.metodo}</strong> • Pagó: <strong>${formatoCOP(f.dineroPagado)}</strong> • Devuelta: <strong>${formatoCOP(f.devuelta)}</strong> • Sin IVA
