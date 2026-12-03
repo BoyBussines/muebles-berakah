@@ -5,6 +5,9 @@ let registrosOperarioInv = JSON.parse(localStorage.getItem(CLAVE_OP_INGRESOS)) |
 
 let catActual = "Todos";
 let cotizacion = [];
+let accesoSitioConcedido = false;
+let perfilSeleccionadoLogin = null;
+let operarioAutenticado = false;
 let adminAutenticado = false;
 let subvistaOperadorActual = "ventas";
 let subvistaAdminActual = "resumen";
@@ -13,6 +16,125 @@ const DESCUENTOS_PERMITIDOS = [0, 10000, 20000, 30000, 40000, 50000];
 
 const formatoCOP = (n) =>
   new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(n);
+
+/* --- ACCESO AL SITIO Y PERFILES --- */
+function validarAccesoSitio() {
+  const input = document.getElementById("clave-sitio-input");
+  const msg = document.getElementById("msg-clave-sitio");
+  const clave = input.value.trim();
+
+  if (clave === CLAVE_ACCESO_SITIO) {
+    accesoSitioConcedido = true;
+    input.value = "";
+    msg.textContent = "";
+    document.getElementById("paso-clave-sitio").classList.add("hidden");
+    document.getElementById("paso-seleccion-perfil").classList.remove("hidden");
+  } else {
+    msg.textContent = "Contraseña del sitio incorrecta.";
+  }
+}
+
+function seleccionarPerfil(perfil) {
+  if (!accesoSitioConcedido) return;
+  perfilSeleccionadoLogin = perfil;
+
+  document.getElementById("card-perfil-operario").classList.toggle("selected", perfil === "operario");
+  document.getElementById("card-perfil-admin").classList.toggle("selected", perfil === "admin");
+
+  const formPanel = document.getElementById("form-clave-perfil");
+  const titulo = document.getElementById("titulo-clave-perfil");
+  const desc = document.getElementById("desc-clave-perfil");
+  const input = document.getElementById("clave-perfil-input");
+  const msg = document.getElementById("msg-clave-perfil");
+
+  formPanel.classList.remove("hidden");
+  input.value = "";
+  msg.textContent = "";
+
+  if (perfil === "admin") {
+    titulo.textContent = "Contraseña de Administrador";
+    desc.textContent = "Ingresa la contraseña del perfil Administrador para entrar.";
+    input.placeholder = "Contraseña de Administrador";
+  } else {
+    titulo.textContent = "Contraseña de Operario";
+    desc.textContent = "Ingresa la contraseña del perfil Operario para entrar.";
+    input.placeholder = "Contraseña de Operario";
+  }
+
+  input.focus();
+}
+
+function mostrarAplicacionConRol(rol) {
+  document.getElementById("pantalla-acceso-sitio").classList.add("hidden");
+  document.getElementById("aplicacion-principal").classList.remove("hidden");
+
+  const btnOp = document.getElementById("btn-nav-operador");
+  const btnAd = document.getElementById("btn-nav-admin");
+  const indicador = document.getElementById("indicador-rol");
+
+  document.querySelectorAll("main > section").forEach((sec) => sec.classList.add("hidden"));
+  btnOp.classList.remove("active");
+  btnAd.classList.remove("active");
+
+  if (rol === "admin") {
+    adminAutenticado = true;
+    btnAd.classList.add("active");
+    document.getElementById("vista-admin").classList.remove("hidden");
+    document.getElementById("bloqueo-admin").classList.add("hidden");
+    indicador.textContent = "Rol: Administrador";
+    abrirSubvistaAdmin(subvistaAdminActual);
+  } else {
+    operarioAutenticado = true;
+    btnOp.classList.add("active");
+    indicador.textContent = "Rol: Operador";
+    abrirSubvistaOperador(subvistaOperadorActual);
+  }
+}
+
+function ingresarConPerfil() {
+  if (!accesoSitioConcedido || !perfilSeleccionadoLogin) return;
+
+  const input = document.getElementById("clave-perfil-input");
+  const msg = document.getElementById("msg-clave-perfil");
+  const clave = input.value.trim();
+
+  if (perfilSeleccionadoLogin === "operario") {
+    if (clave === CLAVE_OPERARIO) {
+      input.value = "";
+      msg.textContent = "";
+      mostrarAplicacionConRol("operario");
+    } else {
+      msg.textContent = "Contraseña de Operario incorrecta.";
+    }
+  } else if (perfilSeleccionadoLogin === "admin") {
+    if (clave === PIN_ADMIN) {
+      input.value = "";
+      msg.textContent = "";
+      mostrarAplicacionConRol("admin");
+    } else {
+      msg.textContent = "Contraseña de Administrador incorrecta.";
+    }
+  }
+}
+
+function cerrarSesionGeneral() {
+  accesoSitioConcedido = false;
+  perfilSeleccionadoLogin = null;
+  operarioAutenticado = false;
+  adminAutenticado = false;
+
+  document.getElementById("aplicacion-principal").classList.add("hidden");
+  document.getElementById("pantalla-acceso-sitio").classList.remove("hidden");
+  document.getElementById("paso-seleccion-perfil").classList.add("hidden");
+  document.getElementById("form-clave-perfil").classList.add("hidden");
+  document.getElementById("paso-clave-sitio").classList.remove("hidden");
+  document.getElementById("clave-sitio-input").value = "";
+  document.getElementById("clave-perfil-input").value = "";
+  document.getElementById("msg-clave-sitio").textContent = "";
+  document.getElementById("msg-clave-perfil").textContent = "";
+  document.getElementById("card-perfil-operario").classList.remove("selected");
+  document.getElementById("card-perfil-admin").classList.remove("selected");
+}
 
 function guardarDatos() {
   localStorage.setItem(CLAVE_INV, JSON.stringify(muebles));
@@ -44,6 +166,143 @@ function calcularTotalesVenta() {
   document.getElementById("texto-devuelta").textContent = `Devuelta: ${formatoCOP(devuelta)}`;
 
   return { subtotal, descuento, total, pagado, devuelta };
+}
+
+/* --- PDF Y WHATSAPP --- */
+function normalizarTelefonoWhatsApp(telefono) {
+  const soloDigitos = String(telefono || "").replace(/\D/g, "");
+  if (!soloDigitos) return "";
+  if (soloDigitos.length === 10) return `57${soloDigitos}`;
+  return soloDigitos;
+}
+
+function descargarFacturaPDF(numeroFactura) {
+  const f = facturas.find((fac) => fac.numero === numeroFactura);
+  if (!f) return;
+
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    alert("No se pudo cargar el generador de PDF. Verifica tu conexión a internet.");
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  // Formato tipo tirilla compacta (ancho 226 pt ≈ 80 mm, alto 440 pt)
+  const doc = new jsPDF({ unit: "pt", format: [226, 440] });
+  const subtotalFactura = typeof f.subtotal === "number" ? f.subtotal : f.total + (f.descuento || 0);
+  const descuentoFactura = f.descuento || 0;
+  const xIzq = 12;
+  const xDer = 214;
+
+  let y = 22;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.setTextColor(21, 101, 192);
+  doc.text("Muebles Berakah", 113, y, { align: "center" });
+
+  y += 12;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.5);
+  doc.setTextColor(90, 105, 120);
+  doc.text("Lugar de Bendición para tu hogar", 113, y, { align: "center" });
+  y += 10;
+  doc.text("Comprobante de Venta (Sin IVA)", 113, y, { align: "center" });
+
+  y += 14;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.5);
+  doc.setTextColor(27, 42, 56);
+  doc.text(`Factura: ${f.numero}`, xIzq, y);
+  y += 11;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.5);
+  doc.text(`Fecha: ${f.fecha}`, xIzq, y);
+
+  y += 13;
+  doc.text(`Cliente: ${String(f.cliente).slice(0, 28)}`, xIzq, y);
+  y += 10;
+  doc.text(`CC: ${f.cedula} | Tel: ${f.telefono || "N/A"}`, xIzq, y);
+  y += 10;
+  doc.text(`Pago: ${f.metodo}`, xIzq, y);
+
+  y += 12;
+  doc.setDrawColor(185, 212, 238);
+  doc.line(xIzq, y, xDer, y);
+  y += 11;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.5);
+  doc.text("Cant. / Mueble", xIzq, y);
+  doc.text("Subtotal", xDer, y, { align: "right" });
+  y += 10;
+
+  doc.setFont("helvetica", "normal");
+  f.items.forEach((it) => {
+    const descItem = `${it.cant}x ${it.nombre}`;
+    doc.text(descItem.slice(0, 28), xIzq, y);
+    doc.text(formatoCOP(it.subtotal), xDer, y, { align: "right" });
+    y += 11;
+  });
+
+  y += 4;
+  doc.line(xIzq, y, xDer, y);
+  y += 12;
+
+  doc.setFontSize(8);
+  doc.text("Subtotal:", xIzq, y);
+  doc.text(formatoCOP(subtotalFactura), xDer, y, { align: "right" });
+  y += 11;
+
+  doc.text("Descuento:", xIzq, y);
+  doc.text(descuentoFactura > 0 ? `-${formatoCOP(descuentoFactura)}` : formatoCOP(0), xDer, y, { align: "right" });
+  y += 11;
+
+  doc.text("Pagado:", xIzq, y);
+  doc.text(formatoCOP(f.dineroPagado), xDer, y, { align: "right" });
+  y += 11;
+
+  doc.text("Devuelta:", xIzq, y);
+  doc.text(formatoCOP(f.devuelta), xDer, y, { align: "right" });
+
+  y += 14;
+  doc.line(xIzq, y - 4, xDer, y - 4);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9.5);
+  doc.setTextColor(21, 101, 192);
+  doc.text("TOTAL:", xIzq, y);
+  doc.text(formatoCOP(f.total), xDer, y, { align: "right" });
+
+  doc.save(`${f.numero}.pdf`);
+}
+
+function enviarFacturaWhatsApp(numeroFactura) {
+  const f = facturas.find((fac) => fac.numero === numeroFactura);
+  if (!f) return;
+
+  descargarFacturaPDF(numeroFactura);
+
+  const resumenItems = f.items
+    .map((it) => `- ${it.cant}x ${it.nombre} (${formatoCOP(it.subtotal)})`)
+    .join("\n");
+
+  const mensaje = [
+    `*Muebles Berakah* - Lugar de Bendición para tu hogar`,
+    `Comprobante *${f.numero}* (${f.fecha})`,
+    `Cliente: ${f.cliente} (CC ${f.cedula})`,
+    `Medio de pago: ${f.metodo}`,
+    ``,
+    `Detalle:`,
+    resumenItems,
+    ``,
+    `*Total (Sin IVA): ${formatoCOP(f.total)}*`,
+    `Te adjunto el archivo *${f.numero}.pdf*.`
+  ].join("\n");
+
+  const telWA = normalizarTelefonoWhatsApp(f.telefono);
+  const url = telWA
+    ? `https://wa.me/${telWA}?text=${encodeURIComponent(mensaje)}`
+    : `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
+
+  window.open(url, "_blank", "noopener,noreferrer");
 }
 
 function renderizarDocumentoFactura(f) {
@@ -138,6 +397,15 @@ function renderizarDocumentoFactura(f) {
           <span>TOTAL (Sin IVA):</span>
           <span>${formatoCOP(f.total)}</span>
         </div>
+      </div>
+
+      <div class="action-group" style="margin-top:12px;">
+        <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="descargarFacturaPDF('${f.numero}')">
+          Descargar PDF
+        </button>
+        <button type="button" class="btn btn-add btn-sm" style="flex:1;" onclick="enviarFacturaWhatsApp('${f.numero}')">
+          WhatsApp + PDF
+        </button>
       </div>
     </article>`;
 }
@@ -254,14 +522,19 @@ function cambiarVista(vista, btn) {
   document.querySelectorAll("main > section").forEach((sec) => sec.classList.add("hidden"));
 
   document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
-  btn.classList.add("active");
+  if (btn) btn.classList.add("active");
 
   const indicador = document.getElementById("indicador-rol");
   if (vista === "admin") {
     document.getElementById("vista-admin").classList.remove("hidden");
-    indicador.textContent = adminAutenticado ? "Rol: Administrador" : "Rol: Admin (Bloqueado)";
     if (adminAutenticado) {
+      document.getElementById("bloqueo-admin").classList.add("hidden");
+      indicador.textContent = "Rol: Administrador";
       abrirSubvistaAdmin(subvistaAdminActual);
+    } else {
+      ocultarTodasSubvistasAdmin();
+      document.getElementById("bloqueo-admin").classList.remove("hidden");
+      indicador.textContent = "Rol: Admin (Bloqueado)";
     }
   } else {
     indicador.textContent = "Rol: Operador";
@@ -280,7 +553,7 @@ function desbloquearAdmin() {
     document.getElementById("indicador-rol").textContent = "Rol: Administrador";
     abrirSubvistaAdmin("resumen");
   } else {
-    document.getElementById("msg-pin").textContent = "PIN incorrecto. Usa 1234.";
+    document.getElementById("msg-pin").textContent = "Contraseña de administrador incorrecta.";
   }
 }
 

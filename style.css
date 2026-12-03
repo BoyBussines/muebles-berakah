@@ -22,9 +22,128 @@ body {
   min-height: 100vh;
 }
 
+/* Pantalla de acceso al sitio y selección de perfil */
+.auth-overlay {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background:
+    linear-gradient(rgba(15, 23, 42, 0.48), rgba(15, 23, 42, 0.55)),
+    url("FondoMuebleria.jpg") center / cover no-repeat fixed;
+}
+
+.auth-box {
+  width: 100%;
+  max-width: 500px;
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 16px;
+  padding: 28px 24px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+}
+
+.auth-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.auth-brand .logo-header {
+  width: 76px;
+  height: 76px;
+}
+
+.auth-brand h1,
+.auth-box h2,
+.auth-box h3 {
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.auth-box .specs {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.auth-box input {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.auth-field-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.auth-field-row input {
+  flex: 1;
+}
+
+.perfiles-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+@media (max-width: 500px) {
+  .perfiles-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.perfil-card {
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 12px;
+  padding: 18px 16px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+
+.perfil-card:hover,
+.perfil-card.selected {
+  border-color: #90caf9;
+  background: rgba(21, 101, 192, 0.68);
+  transform: translateY(-2px);
+}
+
+.perfil-card strong {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 6px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.perfil-desc {
+  display: block;
+  font-size: 0.96rem;
+  font-weight: 500;
+  color: #e3f2fd;
+  line-height: 1.38;
+}
+
+.perfil-login-panel {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.45);
+}
+
 header {
-  position: sticky;
-  top: 0;
+  position: static;
   z-index: 100;
   background: var(--primary-dark);
   color: #fff;
@@ -303,8 +422,7 @@ main {
 }
 
 .quote-box {
-  position: sticky;
-  top: 84px;
+  position: static;
 }
 
 .quote-item {

@@ -1,4 +1,7 @@
-const PIN_ADMIN = "1234";
+const CLAVE_ACCESO_SITIO = "mueblesberakah123";
+const CLAVE_OPERARIO = "operario123";
+const PIN_ADMIN = "admin123";
+
 const CLAVE_INV = "berakah_inv_v6";
 const CLAVE_FAC = "berakah_fac_v6";
 const CLAVE_CLI = "berakah_cli_v6";

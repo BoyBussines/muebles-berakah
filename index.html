@@ -7,348 +7,417 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <img src="LogoMuebleBerakah.jpeg" alt="Logo Muebles Berakah" class="logo-header">
-      <div class="brand-text">
-        <strong>Muebles Berakah</strong>
-        <span>Lugar de Bendición para tu hogar</span>
+  <!-- PANTALLA INICIAL: CONTRASEÑA DEL SITIO Y SELECCIÓN DE PERFIL -->
+  <div id="pantalla-acceso-sitio" class="auth-overlay">
+    <div class="auth-box">
+      <div class="auth-brand">
+        <img src="LogoMuebleBerakah.jpeg" alt="Logo Muebles Berakah" class="logo-header">
+        <h1>Muebles Berakah</h1>
+        <span class="specs">Lugar de Bendición para tu hogar</span>
+      </div>
+
+      <!-- Paso 1: Contraseña general para ingresar a la página -->
+      <div id="paso-clave-sitio">
+        <h2 style="color:var(--primary-dark); margin-bottom:6px;">Acceso al Sistema</h2>
+        <p class="specs">Ingresa la contraseña general para acceder a la página y elegir tu perfil.</p>
+
+        <div class="auth-field-row">
+          <input
+            type="password"
+            id="clave-sitio-input"
+            placeholder="Contraseña del sitio"
+            onkeydown="if(event.key==='Enter') validarAccesoSitio()"
+          >
+          <button class="btn btn-add" style="width:auto;" onclick="validarAccesoSitio()">Continuar</button>
+        </div>
+        <p class="msg" id="msg-clave-sitio" style="color:var(--danger);"></p>
+      </div>
+
+      <!-- Paso 2: Elegir perfil (Operario o Administrador) + contraseña del perfil -->
+      <div id="paso-seleccion-perfil" class="hidden">
+        <div class="factura-head" style="margin-bottom:6px;">
+          <h2 style="margin-bottom:0;">Selecciona tu Perfil</h2>
+        </div>
+        <p class="specs">Elige el perfil con el que deseas ingresar al sistema.</p>
+
+        <div class="perfiles-grid">
+          <button type="button" class="perfil-card" id="card-perfil-operario" onclick="seleccionarPerfil('operario')">
+            <strong>Operario</strong>
+            <span class="perfil-desc">Catálogo, ventas, facturas e inventario.</span>
+          </button>
+
+          <button type="button" class="perfil-card" id="card-perfil-admin" onclick="seleccionarPerfil('admin')">
+            <strong>Administrador</strong>
+            <span class="perfil-desc">Ganancias, clientes, facturas e inventario.</span>
+          </button>
+        </div>
+
+        <div id="form-clave-perfil" class="perfil-login-panel hidden">
+          <h3 id="titulo-clave-perfil" style="margin-bottom:6px;">Contraseña de Perfil</h3>
+          <p class="specs" id="desc-clave-perfil">Ingresa la contraseña correspondiente para continuar.</p>
+
+          <div class="auth-field-row">
+            <input
+              type="password"
+              id="clave-perfil-input"
+              placeholder="Contraseña del perfil"
+              onkeydown="if(event.key==='Enter') ingresarConPerfil()"
+            >
+            <button class="btn btn-confirm" style="width:auto; margin-top:0; padding:10px 18px;" onclick="ingresarConPerfil()">Entrar</button>
+          </div>
+          <p class="msg" id="msg-clave-perfil" style="color:var(--danger);"></p>
+        </div>
       </div>
     </div>
+  </div>
 
-    <div class="header-right">
-      <span class="role-pill" id="contador-facturas-top">Facturas hechas: 0</span>
-      <span class="role-pill" id="indicador-rol">Rol: Operador</span>
-      <nav>
-        <button class="nav-btn active" id="btn-nav-operador" onclick="cambiarVista('operador', this)">Modo Operador</button>
-        <button class="nav-btn" id="btn-nav-admin" onclick="cambiarVista('admin', this)">Modo Administrador</button>
-      </nav>
-    </div>
-  </header>
-
-  <main>
-    <!-- MODO OPERADOR: VENTAS -->
-    <section id="vista-operador">
-      <div class="hero">
-        <div>
-          <h1>Modo Operador • Catálogo y Venta</h1>
-          <p>Registra ventas sin IVA, aplica rebaja si aplica, calcula devuelta y consulta inventario o facturas en su propia vista.</p>
-        </div>
-        <div class="action-group">
-          <button class="btn btn-secondary" onclick="abrirSubvistaOperador('facturas')">Ver Facturas</button>
-          <button class="btn btn-secondary" onclick="abrirSubvistaOperador('inventario')">Gestionar Inventario</button>
+  <!-- APLICACIÓN PRINCIPAL -->
+  <div id="aplicacion-principal" class="hidden">
+    <header>
+      <div class="brand">
+        <img src="LogoMuebleBerakah.jpeg" alt="Logo Muebles Berakah" class="logo-header">
+        <div class="brand-text">
+          <strong>Muebles Berakah</strong>
+          <span>Lugar de Bendición para tu hogar</span>
         </div>
       </div>
 
-      <div class="controls">
-        <button class="cat-btn active" onclick="filtrarCat('Todos', this)">Todos</button>
-        <button class="cat-btn" onclick="filtrarCat('Salas', this)">Salas</button>
-        <button class="cat-btn" onclick="filtrarCat('Comedores', this)">Comedores</button>
-        <button class="cat-btn" onclick="filtrarCat('Alcobas', this)">Alcobas</button>
-        <button class="cat-btn" onclick="filtrarCat('Oficina', this)">Oficina</button>
-        <input type="text" class="search-box" id="buscador" placeholder="Buscar mueble por nombre o material..." oninput="renderCatalogo()">
+      <div class="header-right">
+        <span class="role-pill" id="contador-facturas-top">Facturas hechas: 0</span>
+        <span class="role-pill" id="indicador-rol">Rol: Operador</span>
+        <nav>
+          <button class="nav-btn active" id="btn-nav-operador" onclick="cambiarVista('operador', this)">Modo Operador</button>
+          <button class="nav-btn" id="btn-nav-admin" onclick="cambiarVista('admin', this)">Modo Administrador</button>
+          <button class="nav-btn" onclick="cerrarSesionGeneral()">Salir</button>
+        </nav>
       </div>
+    </header>
 
-      <div class="layout">
-        <div class="grid" id="grid-muebles"></div>
-
-        <aside class="panel-box quote-box">
-          <div class="ticket-header-bar">
-            <h2>Ticket de Venta</h2>
-            <strong id="contador-items" class="ticket-contador">0 muebles en venta</strong>
-          </div>
-
-          <div class="form-row">
-            <input type="text" id="cliente-cedula" placeholder="Cédula del cliente" oninput="buscarClientePorCedula()" onblur="buscarClientePorCedula()">
-            <input type="text" id="cliente-nombre" placeholder="Nombre completo del cliente">
-          </div>
-          <div class="form-row">
-            <input type="tel" id="cliente-telefono" placeholder="Número de teléfono">
-            <select id="metodo-venta" onchange="calcularTotalesVenta()">
-              <option value="Efectivo">Efectivo</option>
-              <option value="Transferencia">Transferencia</option>
-              <option value="Tarjeta">Tarjeta</option>
-              <option value="Plan Separado">Plan Separado</option>
-            </select>
-          </div>
-          <p class="specs" id="estado-cliente" style="margin-bottom:10px;">Ingresa la cédula para autocompletar nombre y teléfono.</p>
-
-          <div class="form-row">
-            <select id="descuento-venta" onchange="calcularTotalesVenta()">
-              <option value="0">Sin descuento (rebaja)</option>
-              <option value="10000">Descuento $10.000 (10k)</option>
-              <option value="20000">Descuento $20.000 (20k)</option>
-              <option value="30000">Descuento $30.000 (30k)</option>
-              <option value="40000">Descuento $40.000 (40k)</option>
-              <option value="50000">Descuento $50.000 (50k)</option>
-            </select>
-            <input type="number" id="dinero-pagado" placeholder="Dinero pagado (COP)" min="0" oninput="calcularTotalesVenta()">
-          </div>
-
-          <div id="lista-cotizacion">
-            <p class="specs">Aún no has agregado muebles al ticket.</p>
-          </div>
-
-          <div class="factura-resumen-linea" style="margin-top:12px;">
-            <span class="specs">Subtotal muebles:</span>
-            <strong id="subtotal-cotizacion">$0</strong>
-          </div>
-          <div class="factura-resumen-linea">
-            <span class="specs">Descuento / Rebaja:</span>
-            <strong id="descuento-cotizacion" style="color:var(--primary-dark);">-$0</strong>
-          </div>
-
-          <div class="total-row">
-            <span>Total a pagar:</span>
-            <span id="total-cotizacion">$0</span>
-          </div>
-          <div class="devuelta-row" id="texto-devuelta">
-            Devuelta: $0
-          </div>
-
-          <button class="btn btn-confirm" onclick="registrarFactura()">Registrar Venta y Factura</button>
-          <p class="msg" id="mensaje-pedido"></p>
-        </aside>
-      </div>
-    </section>
-
-    <!-- MODO OPERADOR: VISTA FACTURAS -->
-    <section id="vista-operador-facturas" class="hidden">
-      <div class="hero">
-        <div>
-          <h1>Facturas Realizadas • Operador</h1>
-          <p>Consulta y busca comprobantes registrados por número de factura o cédula.</p>
-        </div>
-        <div class="action-group">
-          <button class="btn btn-secondary" onclick="abrirSubvistaOperador('inventario')">Ir a Inventario</button>
-          <button class="btn btn-add" style="width:auto;" onclick="abrirSubvistaOperador('ventas')">Volver a Ventas</button>
-        </div>
-      </div>
-
-      <div class="panel-box">
-        <div class="factura-head" style="margin-bottom:10px;">
-          <h2 style="margin-bottom:0;">Comprobantes de Venta</h2>
-          <span class="role-pill pill-dark" id="total-facturas-op">0 facturas</span>
-        </div>
-        <div class="controls" style="margin-bottom:14px;">
-          <input type="text" class="search-box" id="buscar-factura-op" placeholder="Buscar por N° de factura (ej. FAC-001) o cédula..." oninput="renderFacturasOperador()">
-          <button class="btn btn-secondary btn-sm" onclick="limpiarBusquedaFactura('buscar-factura-op', renderFacturasOperador)">Limpiar</button>
-        </div>
-        <div id="lista-facturas-operador">
-          <p class="specs">Aún no hay facturas registradas.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- MODO OPERADOR: VISTA INVENTARIO -->
-    <section id="vista-operador-inventario" class="hidden">
-      <div class="hero">
-        <div>
-          <h1>Inventario • Operador</h1>
-          <p>Agrega muebles y ajusta existencias del almacén en una vista dedicada.</p>
-        </div>
-        <div class="action-group">
-          <button class="btn btn-secondary" onclick="abrirSubvistaOperador('facturas')">Ver Facturas</button>
-          <button class="btn btn-add" style="width:auto;" onclick="abrirSubvistaOperador('ventas')">Volver a Ventas</button>
-        </div>
-      </div>
-
-      <div class="panel-box">
-        <div class="factura-head">
-          <h2 style="margin-bottom:0;">Registro y Ajuste de Existencias</h2>
-          <span class="specs">Los cambios realizados se reportan al administrador</span>
-        </div>
-
-        <div class="form-row">
-          <input type="text" id="op-inv-nombre" placeholder="Nuevo mueble">
-          <select id="op-inv-cat">
-            <option value="Salas">Salas</option>
-            <option value="Comedores">Comedores</option>
-            <option value="Alcobas">Alcobas</option>
-            <option value="Oficina">Oficina</option>
-          </select>
-        </div>
-        <div class="form-row">
-          <input type="number" id="op-inv-precio" placeholder="Precio (COP)" min="1">
-          <input type="number" id="op-inv-stock" placeholder="Stock inicial" min="0">
-        </div>
-        <div class="form-row">
-          <input type="text" id="op-inv-medidas" placeholder="Medidas (ej. 160 x 90 x 76 cm)">
-          <input type="text" id="op-inv-mat" placeholder="Material (ej. Madera cedro)">
-        </div>
-        <button class="btn btn-add" onclick="agregarMuebleDesdeOperador()">Agregar Mueble al Inventario</button>
-        <p class="msg" id="msg-op-inv"></p>
-
-        <div style="overflow-x:auto; margin-top:14px;">
-          <table>
-            <thead>
-              <tr>
-                <th>Mueble</th>
-                <th>Stock</th>
-                <th>Ajuste rápido</th>
-              </tr>
-            </thead>
-            <tbody id="tabla-inv-operador"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- MODO ADMINISTRADOR -->
-    <section id="vista-admin" class="hidden">
-      <div id="bloqueo-admin" class="panel-box" style="max-width:440px; margin:24px auto;">
-        <h2>Acceso Modo Administrador</h2>
-        <p class="specs" style="margin-bottom:12px;">
-          Ingresa el PIN de administrador (PIN demo: <strong>1234</strong>).
-        </p>
-        <div style="display:flex; gap:8px;">
-          <input type="password" id="pin-admin" placeholder="Ingresa el PIN (1234)" style="flex:1;" onkeydown="if(event.key==='Enter') desbloquearAdmin()">
-          <button class="btn btn-add" style="width:auto;" onclick="desbloquearAdmin()">Ingresar</button>
-        </div>
-        <p class="msg" id="msg-pin" style="color:var(--danger);"></p>
-      </div>
-
-      <!-- PANEL PRINCIPAL ADMINISTRADOR -->
-      <div id="contenido-admin" class="hidden">
-        <div class="hero admin-top-bar">
+    <main>
+      <!-- MODO OPERADOR: VENTAS -->
+      <section id="vista-operador">
+        <div class="hero">
           <div>
-            <h1>Modo Administrador • Resumen y Clientes</h1>
-            <p>Consulta ganancias del mes, cambios de inventario, clientes o abre Facturas e Inventario en su propia vista.</p>
+            <h1>Modo Operador • Catálogo y Venta</h1>
+            <p>Registra ventas sin IVA, aplica rebaja si aplica, calcula devuelta y consulta inventario o facturas en su propia vista.</p>
           </div>
           <div class="action-group">
-            <button class="btn btn-secondary" onclick="abrirSubvistaAdmin('facturas')">Ver Facturas</button>
-            <button class="btn btn-secondary" onclick="abrirSubvistaAdmin('inventario')">Gestionar Inventario</button>
-            <button class="btn btn-secondary" onclick="restaurarDemo()">Restaurar Demo</button>
-            <button class="btn btn-danger" onclick="cerrarSesionAdmin()">Bloquear Admin</button>
+            <button class="btn btn-secondary" onclick="abrirSubvistaOperador('facturas')">Ver Facturas</button>
+            <button class="btn btn-secondary" onclick="abrirSubvistaOperador('inventario')">Gestionar Inventario</button>
           </div>
         </div>
 
-        <!-- Ganancias del Mes y Cambios de Operario -->
-        <div class="admin-grid">
-          <div class="panel-box ganancia-mes-box">
-            <div class="factura-head" style="margin-bottom:4px;">
-              <span class="tag" id="etiqueta-mes-actual">Mes actual</span>
-              <span class="role-pill pill-dark" id="conteo-facturas-mes">Facturas del mes: 0</span>
-            </div>
-            <h2 style="margin-bottom:4px;">Ganancias del Mes</h2>
-            <div class="ganancia-valor" id="ganancias-mes">$0</div>
-            <p class="specs" id="detalle-ganancias-mes">0 facturas registradas este mes.</p>
-          </div>
-
-          <div class="panel-box">
-            <div class="factura-head">
-              <h3 style="margin-bottom:0;">Cambios del Operario en Inventario</h3>
-            </div>
-            <div id="historial-ingresos-op" class="specs" style="margin-top:8px;">
-              El operador aún no ha realizado cambios en el inventario.
-            </div>
-          </div>
+        <div class="controls">
+          <button class="cat-btn active" onclick="filtrarCat('Todos', this)">Todos</button>
+          <button class="cat-btn" onclick="filtrarCat('Salas', this)">Salas</button>
+          <button class="cat-btn" onclick="filtrarCat('Comedores', this)">Comedores</button>
+          <button class="cat-btn" onclick="filtrarCat('Alcobas', this)">Alcobas</button>
+          <button class="cat-btn" onclick="filtrarCat('Oficina', this)">Oficina</button>
+          <input type="text" class="search-box" id="buscador" placeholder="Buscar mueble por nombre o material..." oninput="renderCatalogo()">
         </div>
 
-        <!-- Apartado de Clientes (Solo Cédula + Nombre) -->
-        <div class="panel-box">
-          <h2>Clientes (<span id="total-clientes">0</span>)</h2>
-          <p class="specs" style="margin-bottom:8px;">Listado de cédula y nombre completo de clientes registrados.</p>
-          <div style="overflow-x:auto;">
-            <table>
-              <thead>
-                <tr>
-                  <th>Cédula</th>
-                  <th>Nombre del Cliente</th>
-                </tr>
-              </thead>
-              <tbody id="tabla-clientes-admin"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+        <div class="layout">
+          <div class="grid" id="grid-muebles"></div>
 
-      <!-- SUBVISTA ADMIN: FACTURAS -->
-      <div id="admin-vista-facturas" class="hidden">
-        <div class="hero admin-top-bar">
+          <aside class="panel-box quote-box">
+            <div class="ticket-header-bar">
+              <h2>Ticket de Venta</h2>
+              <strong id="contador-items" class="ticket-contador">0 muebles en venta</strong>
+            </div>
+
+            <div class="form-row">
+              <input type="text" id="cliente-cedula" placeholder="Cédula del cliente" oninput="buscarClientePorCedula()" onblur="buscarClientePorCedula()">
+              <input type="text" id="cliente-nombre" placeholder="Nombre completo del cliente">
+            </div>
+            <div class="form-row">
+              <input type="tel" id="cliente-telefono" placeholder="Número de teléfono">
+              <select id="metodo-venta" onchange="calcularTotalesVenta()">
+                <option value="Efectivo">Efectivo</option>
+                <option value="Transferencia">Transferencia</option>
+                <option value="Tarjeta">Tarjeta</option>
+                <option value="Plan Separado">Plan Separado</option>
+              </select>
+            </div>
+            <p class="specs" id="estado-cliente" style="margin-bottom:10px;">Ingresa la cédula para autocompletar nombre y teléfono.</p>
+
+            <div class="form-row">
+              <select id="descuento-venta" onchange="calcularTotalesVenta()">
+                <option value="0">Sin descuento (rebaja)</option>
+                <option value="10000">Descuento $10.000 (10k)</option>
+                <option value="20000">Descuento $20.000 (20k)</option>
+                <option value="30000">Descuento $30.000 (30k)</option>
+                <option value="40000">Descuento $40.000 (40k)</option>
+                <option value="50000">Descuento $50.000 (50k)</option>
+              </select>
+              <input type="number" id="dinero-pagado" placeholder="Dinero pagado (COP)" min="0" oninput="calcularTotalesVenta()">
+            </div>
+
+            <div id="lista-cotizacion">
+              <p class="specs">Aún no has agregado muebles al ticket.</p>
+            </div>
+
+            <div class="factura-resumen-linea" style="margin-top:12px;">
+              <span class="specs">Subtotal muebles:</span>
+              <strong id="subtotal-cotizacion">$0</strong>
+            </div>
+            <div class="factura-resumen-linea">
+              <span class="specs">Descuento / Rebaja:</span>
+              <strong id="descuento-cotizacion" style="color:var(--primary-dark);">-$0</strong>
+            </div>
+
+            <div class="total-row">
+              <span>Total a pagar:</span>
+              <span id="total-cotizacion">$0</span>
+            </div>
+            <div class="devuelta-row" id="texto-devuelta">
+              Devuelta: $0
+            </div>
+
+            <button class="btn btn-confirm" onclick="registrarFactura()">Registrar Venta y Factura</button>
+            <p class="msg" id="mensaje-pedido"></p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- MODO OPERADOR: VISTA FACTURAS -->
+      <section id="vista-operador-facturas" class="hidden">
+        <div class="hero">
           <div>
-            <h1>Historial de Facturas • Administrador</h1>
-            <p>Consulta comprobantes de venta en vista dedicada por número de factura o cédula.</p>
+            <h1>Facturas Realizadas • Operador</h1>
+            <p>Consulta y busca comprobantes registrados por número de factura o cédula.</p>
           </div>
           <div class="action-group">
-            <button class="btn btn-secondary" onclick="abrirSubvistaAdmin('inventario')">Ir a Inventario</button>
-            <button class="btn btn-add" style="width:auto;" onclick="abrirSubvistaAdmin('resumen')">Volver al Panel Admin</button>
+            <button class="btn btn-secondary" onclick="abrirSubvistaOperador('inventario')">Ir a Inventario</button>
+            <button class="btn btn-add" style="width:auto;" onclick="abrirSubvistaOperador('ventas')">Volver a Ventas</button>
           </div>
         </div>
 
         <div class="panel-box">
           <div class="factura-head" style="margin-bottom:10px;">
-            <h2 style="margin-bottom:0;">Facturas Realizadas (<span id="total-facturas">0</span>)</h2>
-            <strong id="total-recaudado" style="color:var(--success); font-size:1.05rem;">Total histórico: $0</strong>
+            <h2 style="margin-bottom:0;">Comprobantes de Venta</h2>
+            <span class="role-pill pill-dark" id="total-facturas-op">0 facturas</span>
           </div>
           <div class="controls" style="margin-bottom:14px;">
-            <input type="text" class="search-box" id="buscar-factura-admin" placeholder="Buscar por N° de factura (ej. FAC-001) o cédula..." oninput="renderFacturasAdmin()">
-            <button class="btn btn-secondary btn-sm" onclick="limpiarBusquedaFactura('buscar-factura-admin', renderFacturasAdmin)">Limpiar</button>
+            <input type="text" class="search-box" id="buscar-factura-op" placeholder="Buscar por N° de factura (ej. FAC-001) o cédula..." oninput="renderFacturasOperador()">
+            <button class="btn btn-secondary btn-sm" onclick="limpiarBusquedaFactura('buscar-factura-op', renderFacturasOperador)">Limpiar</button>
           </div>
-          <div id="lista-facturas">
+          <div id="lista-facturas-operador">
             <p class="specs">Aún no hay facturas registradas.</p>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- SUBVISTA ADMIN: INVENTARIO -->
-      <div id="admin-vista-inventario" class="hidden">
-        <div class="hero admin-top-bar">
+      <!-- MODO OPERADOR: VISTA INVENTARIO -->
+      <section id="vista-operador-inventario" class="hidden">
+        <div class="hero">
           <div>
-            <h1>Inventario • Administrador</h1>
-            <p>Crea referencias, ajusta existencias y administra el catálogo del almacén.</p>
+            <h1>Inventario • Operador</h1>
+            <p>Agrega muebles y ajusta existencias del almacén en una vista dedicada.</p>
           </div>
           <div class="action-group">
-            <button class="btn btn-secondary" onclick="abrirSubvistaAdmin('facturas')">Ver Facturas</button>
-            <button class="btn btn-add" style="width:auto;" onclick="abrirSubvistaAdmin('resumen')">Volver al Panel Admin</button>
+            <button class="btn btn-secondary" onclick="abrirSubvistaOperador('facturas')">Ver Facturas</button>
+            <button class="btn btn-add" style="width:auto;" onclick="abrirSubvistaOperador('ventas')">Volver a Ventas</button>
           </div>
         </div>
 
-        <div class="admin-grid">
-          <div class="panel-box">
-            <h2>Agregar Mueble al Inventario</h2>
-            <div class="form-row">
-              <input type="text" id="inv-nombre" placeholder="Nombre del mueble">
-              <select id="inv-cat">
-                <option value="Salas">Salas</option>
-                <option value="Comedores">Comedores</option>
-                <option value="Alcobas">Alcobas</option>
-                <option value="Oficina">Oficina</option>
-              </select>
-            </div>
-            <div class="form-row">
-              <input type="number" id="inv-precio" placeholder="Precio (COP)" min="1">
-              <input type="number" id="inv-stock" placeholder="Stock inicial" min="0">
-            </div>
-            <div class="form-row">
-              <input type="text" id="inv-medidas" placeholder="Medidas (ej. 160 x 90 x 76 cm)">
-              <input type="text" id="inv-mat" placeholder="Material (ej. Madera cedro)">
-            </div>
-            <button class="btn btn-add" onclick="agregarNuevoMueble()">Guardar Mueble en Inventario</button>
-            <p class="msg" id="msg-inv"></p>
+        <div class="panel-box">
+          <div class="factura-head">
+            <h2 style="margin-bottom:0;">Registro y Ajuste de Existencias</h2>
+            <span class="specs">Los cambios realizados se reportan al administrador</span>
           </div>
 
+          <div class="form-row">
+            <input type="text" id="op-inv-nombre" placeholder="Nuevo mueble">
+            <select id="op-inv-cat">
+              <option value="Salas">Salas</option>
+              <option value="Comedores">Comedores</option>
+              <option value="Alcobas">Alcobas</option>
+              <option value="Oficina">Oficina</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <input type="number" id="op-inv-precio" placeholder="Precio (COP)" min="1">
+            <input type="number" id="op-inv-stock" placeholder="Stock inicial" min="0">
+          </div>
+          <div class="form-row">
+            <input type="text" id="op-inv-medidas" placeholder="Medidas (ej. 160 x 90 x 76 cm)">
+            <input type="text" id="op-inv-mat" placeholder="Material (ej. Madera cedro)">
+          </div>
+          <button class="btn btn-add" onclick="agregarMuebleDesdeOperador()">Agregar Mueble al Inventario</button>
+          <p class="msg" id="msg-op-inv"></p>
+
+          <div style="overflow-x:auto; margin-top:14px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mueble</th>
+                  <th>Stock</th>
+                  <th>Ajuste rápido</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-inv-operador"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODO ADMINISTRADOR -->
+      <section id="vista-admin" class="hidden">
+        <div id="bloqueo-admin" class="panel-box" style="max-width:440px; margin:24px auto;">
+          <h2>Acceso Modo Administrador</h2>
+          <p class="specs" style="margin-bottom:12px;">
+            Ingresa la contraseña de administrador para acceder a este modo.
+          </p>
+          <div style="display:flex; gap:8px;">
+            <input type="password" id="pin-admin" placeholder="Contraseña de administrador" style="flex:1;" onkeydown="if(event.key==='Enter') desbloquearAdmin()">
+            <button class="btn btn-add" style="width:auto;" onclick="desbloquearAdmin()">Ingresar</button>
+          </div>
+          <p class="msg" id="msg-pin" style="color:var(--danger);"></p>
+        </div>
+
+        <!-- PANEL PRINCIPAL ADMINISTRADOR -->
+        <div id="contenido-admin" class="hidden">
+          <div class="hero admin-top-bar">
+            <div>
+              <h1>Modo Administrador • Resumen y Clientes</h1>
+              <p>Consulta ganancias del mes, cambios de inventario, clientes o abre Facturas e Inventario en su propia vista.</p>
+            </div>
+            <div class="action-group">
+              <button class="btn btn-secondary" onclick="abrirSubvistaAdmin('facturas')">Ver Facturas</button>
+              <button class="btn btn-secondary" onclick="abrirSubvistaAdmin('inventario')">Gestionar Inventario</button>
+              <button class="btn btn-secondary" onclick="restaurarDemo()">Restaurar Demo</button>
+              <button class="btn btn-danger" onclick="cerrarSesionAdmin()">Bloquear Admin</button>
+            </div>
+          </div>
+
+          <!-- Ganancias del Mes y Cambios de Operario -->
+          <div class="admin-grid">
+            <div class="panel-box ganancia-mes-box">
+              <div class="factura-head" style="margin-bottom:4px;">
+                <span class="tag" id="etiqueta-mes-actual">Mes actual</span>
+                <span class="role-pill pill-dark" id="conteo-facturas-mes">Facturas del mes: 0</span>
+              </div>
+              <h2 style="margin-bottom:4px;">Ganancias del Mes</h2>
+              <div class="ganancia-valor" id="ganancias-mes">$0</div>
+              <p class="specs" id="detalle-ganancias-mes">0 facturas registradas este mes.</p>
+            </div>
+
+            <div class="panel-box">
+              <div class="factura-head">
+                <h3 style="margin-bottom:0;">Cambios del Operario en Inventario</h3>
+              </div>
+              <div id="historial-ingresos-op" class="specs" style="margin-top:8px;">
+                El operador aún no ha realizado cambios en el inventario.
+              </div>
+            </div>
+          </div>
+
+          <!-- Apartado de Clientes (Solo Cédula + Nombre) -->
           <div class="panel-box">
-            <h3>Inventario Actual (<span id="total-referencias">0</span> referencias)</h3>
+            <h2>Clientes (<span id="total-clientes">0</span>)</h2>
+            <p class="specs" style="margin-bottom:8px;">Listado de cédula y nombre completo de clientes registrados.</p>
             <div style="overflow-x:auto;">
               <table>
                 <thead>
                   <tr>
-                    <th>Mueble</th>
-                    <th>Precio</th>
-                    <th>Stock</th>
-                    <th>Acciones</th>
+                    <th>Cédula</th>
+                    <th>Nombre del Cliente</th>
                   </tr>
                 </thead>
-                <tbody id="tabla-inventario"></tbody>
+                <tbody id="tabla-clientes-admin"></tbody>
               </table>
             </div>
           </div>
         </div>
-      </div>
-    </section>
-  </main>
 
+        <!-- SUBVISTA ADMIN: FACTURAS -->
+        <div id="admin-vista-facturas" class="hidden">
+          <div class="hero admin-top-bar">
+            <div>
+              <h1>Historial de Facturas • Administrador</h1>
+              <p>Consulta comprobantes de venta en vista dedicada por número de factura o cédula.</p>
+            </div>
+            <div class="action-group">
+              <button class="btn btn-secondary" onclick="abrirSubvistaAdmin('inventario')">Ir a Inventario</button>
+              <button class="btn btn-add" style="width:auto;" onclick="abrirSubvistaAdmin('resumen')">Volver al Panel Admin</button>
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <div class="factura-head" style="margin-bottom:10px;">
+              <h2 style="margin-bottom:0;">Facturas Realizadas (<span id="total-facturas">0</span>)</h2>
+              <strong id="total-recaudado" style="color:var(--success); font-size:1.05rem;">Total histórico: $0</strong>
+            </div>
+            <div class="controls" style="margin-bottom:14px;">
+              <input type="text" class="search-box" id="buscar-factura-admin" placeholder="Buscar por N° de factura (ej. FAC-001) o cédula..." oninput="renderFacturasAdmin()">
+              <button class="btn btn-secondary btn-sm" onclick="limpiarBusquedaFactura('buscar-factura-admin', renderFacturasAdmin)">Limpiar</button>
+            </div>
+            <div id="lista-facturas">
+              <p class="specs">Aún no hay facturas registradas.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBVISTA ADMIN: INVENTARIO -->
+        <div id="admin-vista-inventario" class="hidden">
+          <div class="hero admin-top-bar">
+            <div>
+              <h1>Inventario • Administrador</h1>
+              <p>Crea referencias, ajusta existencias y administra el catálogo del almacén.</p>
+            </div>
+            <div class="action-group">
+              <button class="btn btn-secondary" onclick="abrirSubvistaAdmin('facturas')">Ver Facturas</button>
+              <button class="btn btn-add" style="width:auto;" onclick="abrirSubvistaAdmin('resumen')">Volver al Panel Admin</button>
+            </div>
+          </div>
+
+          <div class="admin-grid">
+            <div class="panel-box">
+              <h2>Agregar Mueble al Inventario</h2>
+              <div class="form-row">
+                <input type="text" id="inv-nombre" placeholder="Nombre del mueble">
+                <select id="inv-cat">
+                  <option value="Salas">Salas</option>
+                  <option value="Comedores">Comedores</option>
+                  <option value="Alcobas">Alcobas</option>
+                  <option value="Oficina">Oficina</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <input type="number" id="inv-precio" placeholder="Precio (COP)" min="1">
+                <input type="number" id="inv-stock" placeholder="Stock inicial" min="0">
+              </div>
+              <div class="form-row">
+                <input type="text" id="inv-medidas" placeholder="Medidas (ej. 160 x 90 x 76 cm)">
+                <input type="text" id="inv-mat" placeholder="Material (ej. Madera cedro)">
+              </div>
+              <button class="btn btn-add" onclick="agregarNuevoMueble()">Guardar Mueble en Inventario</button>
+              <p class="msg" id="msg-inv"></p>
+            </div>
+
+            <div class="panel-box">
+              <h3>Inventario Actual (<span id="total-referencias">0</span> referencias)</h3>
+              <div style="overflow-x:auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Mueble</th>
+                      <th>Precio</th>
+                      <th>Stock</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabla-inventario"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>
