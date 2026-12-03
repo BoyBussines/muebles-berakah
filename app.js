@@ -170,8 +170,9 @@ function calcularTotalesVenta() {
 
 /* --- PDF Y WHATSAPP --- */
 function normalizarTelefonoWhatsApp(telefono) {
-  const soloDigitos = String(telefono || "").replace(/\D/g, "");
+  let soloDigitos = String(telefono || "").replace(/\D/g, "");
   if (!soloDigitos) return "";
+  if (soloDigitos.startsWith("00")) soloDigitos = soloDigitos.slice(2);
   if (soloDigitos.length === 10) return `57${soloDigitos}`;
   return soloDigitos;
 }
@@ -299,8 +300,8 @@ function enviarFacturaWhatsApp(numeroFactura) {
 
   const telWA = normalizarTelefonoWhatsApp(f.telefono);
   const url = telWA
-    ? `https://wa.me/${telWA}?text=${encodeURIComponent(mensaje)}`
-    : `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
+    ? `https://web.whatsapp.com/send?phone=${telWA}&text=${encodeURIComponent(mensaje)}`
+    : `https://web.whatsapp.com/send?text=${encodeURIComponent(mensaje)}`;
 
   window.open(url, "_blank", "noopener,noreferrer");
 }
