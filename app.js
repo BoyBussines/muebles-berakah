@@ -6,7 +6,10 @@ let registrosOperarioInv = JSON.parse(localStorage.getItem(CLAVE_OP_INGRESOS)) |
 let catActual = "Todos";
 let cotizacion = [];
 let adminAutenticado = false;
-let invOperadorAbierto = false;
+let subvistaOperadorActual = "ventas";
+let subvistaAdminActual = "resumen";
+
+const DESCUENTOS_PERMITIDOS = [0, 10000, 20000, 30000, 40000, 50000];
 
 const formatoCOP = (n) =>
   new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(n);
@@ -22,21 +25,247 @@ function actualizarContadorFacturasTop() {
   document.getElementById("contador-facturas-top").textContent = `Facturas hechas: ${facturas.length}`;
 }
 
+function obtenerDescuentoSeleccionado() {
+  const val = Number(document.getElementById("descuento-venta")?.value || 0);
+  return DESCUENTOS_PERMITIDOS.includes(val) ? val : 0;
+}
+
+function calcularTotalesVenta() {
+  const subtotal = cotizacion.reduce((acc, i) => acc + i.precioUnitario * i.cant, 0);
+  const descuentoSolicitado = subtotal > 0 ? obtenerDescuentoSeleccionado() : 0;
+  const descuento = Math.min(descuentoSolicitado, subtotal);
+  const total = Math.max(subtotal - descuento, 0);
+  const pagado = Number(document.getElementById("dinero-pagado")?.value) || 0;
+  const devuelta = Math.max(pagado - total, 0);
+
+  document.getElementById("subtotal-cotizacion").textContent = formatoCOP(subtotal);
+  document.getElementById("descuento-cotizacion").textContent = descuento > 0 ? `-${formatoCOP(descuento)}` : "$0";
+  document.getElementById("total-cotizacion").textContent = formatoCOP(total);
+  document.getElementById("texto-devuelta").textContent = `Devuelta: ${formatoCOP(devuelta)}`;
+
+  return { subtotal, descuento, total, pagado, devuelta };
+}
+
+function renderizarDocumentoFactura(f) {
+  const filasItems = f.items
+    .map(
+      (it) => `
+      <tr>
+        <td><strong>${it.cant}</strong></td>
+        <td>
+          <strong>${it.nombre}</strong>
+          <div class="specs">${it.cat} • ${it.medidas} • ${it.mat}</div>
+        </td>
+        <td>${formatoCOP(it.precioUnitario)}</td>
+        <td><strong>${formatoCOP(it.subtotal)}</strong></td>
+      </tr>`
+    )
+    .join("");
+
+  const subtotalFactura = typeof f.subtotal === "number"
+    ? f.subtotal
+    : f.total + (f.descuento || 0);
+  const descuentoFactura = f.descuento || 0;
+
+  return `
+    <article class="factura-card">
+      <div class="factura-doc-header">
+        <div class="factura-empresa">
+          <img src="LogoMuebleBerakah.jpeg" alt="Logo Muebles Berakah" class="logo-factura">
+          <div>
+            <strong>Muebles Berakah</strong>
+            <span>Lugar de Bendición para tu hogar</span>
+            <span>Comprobante de Venta (Sin IVA)</span>
+          </div>
+        </div>
+        <div class="factura-meta-badge">
+          <div class="factura-numero">${f.numero}</div>
+          <div class="specs">${f.fecha}</div>
+        </div>
+      </div>
+
+      <div class="factura-cliente-box">
+        <div class="factura-cliente-fila">
+          <span>Cliente</span>
+          <strong>${f.cliente}</strong>
+        </div>
+        <div class="factura-cliente-fila">
+          <span>Cédula</span>
+          <strong>${f.cedula}</strong>
+        </div>
+        <div class="factura-cliente-fila">
+          <span>Teléfono</span>
+          <strong>${f.telefono || "Sin teléfono"}</strong>
+        </div>
+        <div class="factura-cliente-fila">
+          <span>Medio de pago</span>
+          <strong>${f.metodo}</strong>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="factura-tabla">
+          <thead>
+            <tr>
+              <th style="width:42px;">Cant.</th>
+              <th>Mueble</th>
+              <th>Unit.</th>
+              <th>Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>${filasItems}</tbody>
+        </table>
+      </div>
+
+      <div class="factura-resumen">
+        <div class="factura-resumen-linea">
+          <span class="specs">Subtotal:</span>
+          <strong>${formatoCOP(subtotalFactura)}</strong>
+        </div>
+        <div class="factura-resumen-linea">
+          <span class="specs">Descuento / Rebaja:</span>
+          <strong>${descuentoFactura > 0 ? `-${formatoCOP(descuentoFactura)}` : formatoCOP(0)}</strong>
+        </div>
+        <div class="factura-resumen-linea">
+          <span class="specs">Dinero pagado:</span>
+          <strong>${formatoCOP(f.dineroPagado)}</strong>
+        </div>
+        <div class="factura-resumen-linea">
+          <span class="specs">Devuelta:</span>
+          <strong>${formatoCOP(f.devuelta)}</strong>
+        </div>
+        <div class="factura-total-final">
+          <span>TOTAL (Sin IVA):</span>
+          <span>${formatoCOP(f.total)}</span>
+        </div>
+      </div>
+    </article>`;
+}
+
+function filtrarFacturasPorTexto(texto) {
+  const consulta = (texto || "").trim().toLowerCase();
+  if (!consulta) return facturas;
+
+  return facturas.filter((f) => {
+    const num = String(f.numero || "").toLowerCase();
+    const ced = String(f.cedula || "").toLowerCase();
+    return num.includes(consulta) || ced.includes(consulta);
+  });
+}
+
+function limpiarBusquedaFactura(inputId, callbackRender) {
+  const input = document.getElementById(inputId);
+  if (input) input.value = "";
+  if (typeof callbackRender === "function") callbackRender();
+}
+
+function renderFacturasOperador() {
+  const badge = document.getElementById("total-facturas-op");
+  const cont = document.getElementById("lista-facturas-operador");
+  const consulta = document.getElementById("buscar-factura-op")?.value.trim() || "";
+  const filtradas = filtrarFacturasPorTexto(consulta);
+
+  badge.textContent = consulta
+    ? `${filtradas.length} de ${facturas.length}`
+    : `${facturas.length} ${facturas.length === 1 ? "factura" : "facturas"}`;
+
+  if (facturas.length === 0) {
+    cont.innerHTML = `<p class="specs">Aún no hay facturas registradas.</p>`;
+    return;
+  }
+
+  if (filtradas.length === 0) {
+    cont.innerHTML = `<p class="specs">No se encontraron facturas con "${consulta}".</p>`;
+    return;
+  }
+
+  cont.innerHTML = `<div class="facturas-grid">${filtradas.map(renderizarDocumentoFactura).join("")}</div>`;
+}
+
+function renderFacturasAdmin() {
+  document.getElementById("total-facturas").textContent = facturas.length;
+  const recaudado = facturas.reduce((acc, f) => acc + f.total, 0);
+  document.getElementById("total-recaudado").textContent = `Total histórico: ${formatoCOP(recaudado)}`;
+
+  const listaFacturas = document.getElementById("lista-facturas");
+  const consulta = document.getElementById("buscar-factura-admin")?.value.trim() || "";
+  const filtradas = filtrarFacturasPorTexto(consulta);
+
+  if (facturas.length === 0) {
+    listaFacturas.innerHTML = `<p class="specs">Aún no hay facturas registradas.</p>`;
+    return;
+  }
+
+  if (filtradas.length === 0) {
+    listaFacturas.innerHTML = `<p class="specs">No se encontraron facturas con "${consulta}".</p>`;
+    return;
+  }
+
+  listaFacturas.innerHTML = `<div class="facturas-grid">${filtradas.map(renderizarDocumentoFactura).join("")}</div>`;
+}
+
+function ocultarTodasVistasOperador() {
+  document.getElementById("vista-operador").classList.add("hidden");
+  document.getElementById("vista-operador-facturas").classList.add("hidden");
+  document.getElementById("vista-operador-inventario").classList.add("hidden");
+}
+
+function abrirSubvistaOperador(subvista) {
+  subvistaOperadorActual = subvista;
+  ocultarTodasVistasOperador();
+
+  if (subvista === "facturas") {
+    document.getElementById("vista-operador-facturas").classList.remove("hidden");
+    renderFacturasOperador();
+  } else if (subvista === "inventario") {
+    document.getElementById("vista-operador-inventario").classList.remove("hidden");
+    renderInventarioOperador();
+  } else {
+    document.getElementById("vista-operador").classList.remove("hidden");
+    renderCatalogo();
+    renderCotizacion();
+  }
+}
+
+function ocultarTodasSubvistasAdmin() {
+  document.getElementById("contenido-admin").classList.add("hidden");
+  document.getElementById("admin-vista-facturas").classList.add("hidden");
+  document.getElementById("admin-vista-inventario").classList.add("hidden");
+}
+
+function abrirSubvistaAdmin(subvista) {
+  if (!adminAutenticado) return;
+  subvistaAdminActual = subvista;
+  ocultarTodasSubvistasAdmin();
+
+  if (subvista === "facturas") {
+    document.getElementById("admin-vista-facturas").classList.remove("hidden");
+    renderFacturasAdmin();
+  } else if (subvista === "inventario") {
+    document.getElementById("admin-vista-inventario").classList.remove("hidden");
+    renderInventarioAdmin();
+  } else {
+    document.getElementById("contenido-admin").classList.remove("hidden");
+    renderResumenAdmin();
+  }
+}
+
 function cambiarVista(vista, btn) {
   document.querySelectorAll("main > section").forEach((sec) => sec.classList.add("hidden"));
-  document.getElementById("vista-" + vista).classList.remove("hidden");
 
   document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
   btn.classList.add("active");
 
   const indicador = document.getElementById("indicador-rol");
   if (vista === "admin") {
+    document.getElementById("vista-admin").classList.remove("hidden");
     indicador.textContent = adminAutenticado ? "Rol: Administrador" : "Rol: Admin (Bloqueado)";
-    if (adminAutenticado) renderAdmin();
+    if (adminAutenticado) {
+      abrirSubvistaAdmin(subvistaAdminActual);
+    }
   } else {
     indicador.textContent = "Rol: Operador";
-    renderCatalogo();
-    renderCotizacion();
+    abrirSubvistaOperador(subvistaOperadorActual);
   }
 }
 
@@ -44,12 +273,12 @@ function desbloquearAdmin() {
   const pin = document.getElementById("pin-admin").value.trim();
   if (pin === PIN_ADMIN) {
     adminAutenticado = true;
+    subvistaAdminActual = "resumen";
     document.getElementById("pin-admin").value = "";
     document.getElementById("msg-pin").textContent = "";
     document.getElementById("bloqueo-admin").classList.add("hidden");
-    document.getElementById("contenido-admin").classList.remove("hidden");
     document.getElementById("indicador-rol").textContent = "Rol: Administrador";
-    renderAdmin();
+    abrirSubvistaAdmin("resumen");
   } else {
     document.getElementById("msg-pin").textContent = "PIN incorrecto. Usa 1234.";
   }
@@ -57,7 +286,8 @@ function desbloquearAdmin() {
 
 function cerrarSesionAdmin() {
   adminAutenticado = false;
-  document.getElementById("contenido-admin").classList.add("hidden");
+  subvistaAdminActual = "resumen";
+  ocultarTodasSubvistasAdmin();
   document.getElementById("bloqueo-admin").classList.remove("hidden");
   document.getElementById("indicador-rol").textContent = "Rol: Admin (Bloqueado)";
 }
@@ -73,37 +303,22 @@ function restaurarDemo() {
   renderCatalogo();
   renderCotizacion();
   renderInventarioOperador();
-  renderAdmin();
-}
-
-/* --- OPERADOR: INVENTARIO Y AUDITORÍA --- */
-function toggleInventarioOperador() {
-  invOperadorAbierto = !invOperadorAbierto;
-  const panel = document.getElementById("panel-inv-operador");
-  panel.classList.toggle("hidden", !invOperadorAbierto);
-
-  if (invOperadorAbierto) {
-    registrosOperarioInv.unshift({
-      fecha: new Date().toLocaleString("es-CO"),
-      detalle: "Ingresó a la sección de inventario"
-    });
-    guardarDatos();
-    document.getElementById("estado-ingreso-op").textContent =
-      `Ingresos registrados al admin: ${registrosOperarioInv.length}`;
-    renderInventarioOperador();
-    if (adminAutenticado) renderAdmin();
+  renderFacturasOperador();
+  if (adminAutenticado) {
+    renderResumenAdmin();
+    renderInventarioAdmin();
+    renderFacturasAdmin();
   }
 }
 
+/* --- OPERADOR: INVENTARIO Y CAMBIOS --- */
 function registrarAccionOperarioInv(detalle) {
   registrosOperarioInv.unshift({
     fecha: new Date().toLocaleString("es-CO"),
-    detalle
+    detalle: `El operador cambió el inventario: ${detalle}`
   });
   guardarDatos();
-  document.getElementById("estado-ingreso-op").textContent =
-    `Ingresos/acciones registrados al admin: ${registrosOperarioInv.length}`;
-  if (adminAutenticado) renderAdmin();
+  if (adminAutenticado) renderResumenAdmin();
 }
 
 function renderInventarioOperador() {
@@ -129,11 +344,15 @@ function renderInventarioOperador() {
 function ajustarStockOperador(id, delta) {
   const prod = muebles.find((m) => m.id === id);
   if (!prod) return;
+  const stockAnterior = prod.stock;
   prod.stock = Math.max(prod.stock + delta, 0);
   guardarDatos();
   renderCatalogo();
   renderInventarioOperador();
-  registrarAccionOperarioInv(`Ajustó stock (${delta > 0 ? "+" + delta : delta}) en "${prod.nombre}" -> Stock: ${prod.stock}`);
+  if (adminAutenticado) renderInventarioAdmin();
+  registrarAccionOperarioInv(
+    `ajustó el stock de "${prod.nombre}" de ${stockAnterior} a ${prod.stock} (${delta > 0 ? "+" + delta : delta})`
+  );
 }
 
 function agregarMuebleDesdeOperador() {
@@ -161,7 +380,10 @@ function agregarMuebleDesdeOperador() {
   guardarDatos();
   renderCatalogo();
   renderInventarioOperador();
-  registrarAccionOperarioInv(`Agregó nuevo mueble "${nombre}" con stock ${stock}`);
+  if (adminAutenticado) renderInventarioAdmin();
+  registrarAccionOperarioInv(
+    `agregó el mueble "${nombre}" (${cat}) con precio ${formatoCOP(precio)} y stock ${stock}`
+  );
 
   msg.style.color = "var(--success)";
   msg.textContent = `"${nombre}" agregado al inventario.`;
@@ -268,14 +490,6 @@ function cambiarCantTicket(id, delta) {
   renderCotizacion();
 }
 
-function calcularDevuelta() {
-  const total = cotizacion.reduce((acc, i) => acc + i.precioUnitario * i.cant, 0);
-  const pagado = Number(document.getElementById("dinero-pagado").value) || 0;
-  const devuelta = Math.max(pagado - total, 0);
-  document.getElementById("texto-devuelta").textContent = `Devuelta: ${formatoCOP(devuelta)}`;
-  return { total, pagado, devuelta };
-}
-
 function renderCotizacion() {
   const cont = document.getElementById("lista-cotizacion");
   const totalCant = cotizacion.reduce((acc, i) => acc + i.cant, 0);
@@ -284,8 +498,7 @@ function renderCotizacion() {
 
   if (cotizacion.length === 0) {
     cont.innerHTML = `<p class="specs">Aún no has agregado muebles al ticket.</p>`;
-    document.getElementById("total-cotizacion").textContent = formatoCOP(0);
-    calcularDevuelta();
+    calcularTotalesVenta();
     return;
   }
 
@@ -306,70 +519,7 @@ function renderCotizacion() {
     )
     .join("");
 
-  const { total } = calcularDevuelta();
-  document.getElementById("total-cotizacion").textContent = formatoCOP(total);
-}
-
-function imprimirFactura(numero) {
-  const fac = facturas.find((f) => f.numero === numero);
-  if (!fac) return;
-
-  const ventana = window.open("", "_blank", "width=420,height=640");
-  if (!ventana) return;
-
-  const filas = fac.items
-    .map(
-      (it) => `
-      <tr>
-        <td>${it.cant}x ${it.nombre}</td>
-        <td style="text-align:right;">${formatoCOP(it.subtotal)}</td>
-      </tr>`
-    )
-    .join("");
-
-  ventana.document.write(`
-    <!DOCTYPE html>
-    <html lang="es">
-    <head>
-      <meta charset="UTF-8">
-      <title>${fac.numero} - Muebles BERAKAH</title>
-      <style>
-        body { font-family: Arial, sans-serif; padding: 16px; color: #111; font-size: 13px; }
-        h2 { margin: 0 0 4px; text-align: center; }
-        .center { text-align: center; color: #444; margin-bottom: 12px; }
-        .linea { border-top: 1px dashed #333; margin: 10px 0; }
-        table { width: 100%; border-collapse: collapse; }
-        td { padding: 4px 0; vertical-align: top; }
-        .total { font-size: 16px; font-weight: bold; }
-      </style>
-    </head>
-    <body>
-      <h2>Muebles BERAKAH</h2>
-      <div class="center">Lugar de Bendición para tu hogar<br>Factura: <strong>${fac.numero}</strong></div>
-      <div>Fecha: ${fac.fecha}</div>
-      <div>Cliente: <strong>${fac.cliente}</strong></div>
-      <div>Cédula: <strong>${fac.cedula}</strong></div>
-      <div>Teléfono: <strong>${fac.telefono || "Sin teléfono"}</strong></div>
-      <div>Medio de pago: <strong>${fac.metodo}</strong></div>
-      <div class="linea"></div>
-      <table>${filas}</table>
-      <div class="linea"></div>
-      <table>
-        <tr class="total"><td>Total (Sin IVA):</td><td style="text-align:right;">${formatoCOP(fac.total)}</td></tr>
-        <tr><td>Dinero pagado:</td><td style="text-align:right;">${formatoCOP(fac.dineroPagado)}</td></tr>
-        <tr><td>Devuelta:</td><td style="text-align:right;">${formatoCOP(fac.devuelta)}</td></tr>
-      </table>
-      <div class="center" style="margin-top:16px;">¡Gracias por su compra!</div>
-      <script>
-        window.onload = function() {
-          window.print();
-          window.onafterprint = function() { window.close(); };
-        };
-      <\/script>
-    </body>
-    </html>
-  `);
-  ventana.document.close();
+  calcularTotalesVenta();
 }
 
 function registrarFactura() {
@@ -380,12 +530,12 @@ function registrarFactura() {
     return;
   }
 
-  const { total, pagado, devuelta } = calcularDevuelta();
+  const { subtotal, descuento, total, pagado, devuelta } = calcularTotalesVenta();
   const metodo = document.getElementById("metodo-venta").value;
 
   if (metodo !== "Plan Separado" && pagado < total) {
     msg.style.color = "var(--danger)";
-    msg.textContent = "El dinero pagado por el cliente es menor al total.";
+    msg.textContent = "El dinero pagado por el cliente es menor al total a pagar.";
     return;
   }
 
@@ -415,6 +565,8 @@ function registrarFactura() {
     cliente: nombreCliente,
     telefono,
     metodo,
+    subtotal,
+    descuento,
     dineroPagado: pagado,
     devuelta,
     items: cotizacion.map((i) => ({
@@ -435,6 +587,7 @@ function registrarFactura() {
   document.getElementById("cliente-cedula").value = "";
   document.getElementById("cliente-nombre").value = "";
   document.getElementById("cliente-telefono").value = "";
+  document.getElementById("descuento-venta").value = "0";
   document.getElementById("dinero-pagado").value = "";
   document.getElementById("estado-cliente").textContent = "Ingresa la cédula para autocompletar nombre y teléfono.";
 
@@ -443,11 +596,15 @@ function registrarFactura() {
   renderCatalogo();
   renderCotizacion();
   renderInventarioOperador();
-  if (adminAutenticado) renderAdmin();
+  renderFacturasOperador();
+  if (adminAutenticado) {
+    renderResumenAdmin();
+    renderInventarioAdmin();
+    renderFacturasAdmin();
+  }
 
   msg.style.color = "var(--success)";
-  msg.textContent = `${numero} registrada • Pago: ${metodo} • Devuelta: ${formatoCOP(devuelta)}`;
-  imprimirFactura(numero);
+  msg.textContent = `${numero} registrada • Rebaja: ${formatoCOP(descuento)} • Devuelta: ${formatoCOP(devuelta)}`;
 }
 
 /* --- ADMINISTRADOR --- */
@@ -476,7 +633,7 @@ function agregarNuevoMueble() {
   guardarDatos();
   renderCatalogo();
   renderInventarioOperador();
-  renderAdmin();
+  renderInventarioAdmin();
 
   msgInv.style.color = "var(--success)";
   msgInv.textContent = `"${nombre}" agregado al inventario.`;
@@ -489,7 +646,7 @@ function ajustarStock(id, delta) {
   guardarDatos();
   renderCatalogo();
   renderInventarioOperador();
-  renderAdmin();
+  renderInventarioAdmin();
 }
 
 function eliminarMueble(id) {
@@ -499,11 +656,10 @@ function eliminarMueble(id) {
   renderCatalogo();
   renderCotizacion();
   renderInventarioOperador();
-  renderAdmin();
+  renderInventarioAdmin();
 }
 
-function renderAdmin() {
-  // Ganancias del mes actual
+function renderResumenAdmin() {
   const ahora = new Date();
   const mesActual = ahora.getMonth();
   const anioActual = ahora.getFullYear();
@@ -524,21 +680,16 @@ function renderAdmin() {
   document.getElementById("detalle-ganancias-mes").textContent =
     `${facturasMes.length} ${facturasMes.length === 1 ? "factura registrada" : "facturas registradas"} en ${nombreMes} (Sin IVA).`;
 
-  // Auditoría de ingresos del operario al inventario
-  document.getElementById("conteo-ingresos-op").textContent =
-    `Ingresos del operario al inventario: ${registrosOperarioInv.length}`;
-
   const histEl = document.getElementById("historial-ingresos-op");
   if (registrosOperarioInv.length === 0) {
-    histEl.textContent = "Sin registros de ingreso del operario al inventario aún.";
+    histEl.textContent = "El operador aún no ha realizado cambios en el inventario.";
   } else {
     histEl.innerHTML = registrosOperarioInv
-      .slice(0, 8)
-      .map((r) => `<div>• <strong>${r.fecha}</strong> — ${r.detalle}</div>`)
+      .slice(0, 10)
+      .map((r) => `<div style="margin-bottom:4px;">• <strong>${r.fecha}</strong> — ${r.detalle}</div>`)
       .join("");
   }
 
-  // Apartado de Clientes: solo cédula + nombre
   const entradasClientes = Object.entries(clientes);
   document.getElementById("total-clientes").textContent = entradasClientes.length;
   const tbodyClientes = document.getElementById("tabla-clientes-admin");
@@ -557,8 +708,9 @@ function renderAdmin() {
       })
       .join("");
   }
+}
 
-  // Inventario
+function renderInventarioAdmin() {
   document.getElementById("total-referencias").textContent = muebles.length;
 
   const tbody = document.getElementById("tabla-inventario");
@@ -580,43 +732,12 @@ function renderAdmin() {
       </tr>`
     )
     .join("");
+}
 
-  // Facturas realizadas (solo administrador)
-  document.getElementById("total-facturas").textContent = facturas.length;
-  const recaudado = facturas.reduce((acc, f) => acc + f.total, 0);
-  document.getElementById("total-recaudado").textContent = `Total histórico: ${formatoCOP(recaudado)}`;
-
-  const listaFacturas = document.getElementById("lista-facturas");
-  if (facturas.length === 0) {
-    listaFacturas.innerHTML = `<p class="specs">Aún no hay facturas registradas.</p>`;
-    return;
-  }
-
-  listaFacturas.innerHTML = facturas
-    .map(
-      (f) => `
-      <div class="factura-card">
-        <div class="factura-head">
-          <span>${f.numero} • ${f.cliente} (CC: ${f.cedula})</span>
-          <div class="action-group">
-            <span style="color:var(--primary-dark);">Total: ${formatoCOP(f.total)}</span>
-            <button class="btn btn-secondary btn-sm" onclick="imprimirFactura('${f.numero}')">Imprimir</button>
-          </div>
-        </div>
-        <div class="specs">
-          Tel: <strong>${f.telefono || "Sin teléfono"}</strong> • ${f.fecha} • Medio de venta: <strong>${f.metodo}</strong> • Pagó: <strong>${formatoCOP(f.dineroPagado)}</strong> • Devuelta: <strong>${formatoCOP(f.devuelta)}</strong> • Sin IVA
-        </div>
-        <ul class="factura-items">
-          ${f.items
-            .map(
-              (it) =>
-                `<li>${it.cant}x ${it.nombre} (${it.cat} | ${it.medidas} | ${it.mat}) — Unitario: ${formatoCOP(it.precioUnitario)} — Subtotal: ${formatoCOP(it.subtotal)}</li>`
-            )
-            .join("")}
-        </ul>
-      </div>`
-    )
-    .join("");
+function renderAdmin() {
+  renderResumenAdmin();
+  renderInventarioAdmin();
+  renderFacturasAdmin();
 }
 
 // Inicialización
@@ -624,3 +745,4 @@ actualizarContadorFacturasTop();
 renderCatalogo();
 renderCotizacion();
 renderInventarioOperador();
+renderFacturasOperador();
