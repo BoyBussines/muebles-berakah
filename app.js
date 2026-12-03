@@ -168,7 +168,30 @@ function calcularTotalesVenta() {
   return { subtotal, descuento, total, pagado, devuelta };
 }
 
-/* --- PDF Y WHATSAPP --- */
+/* --- IMPRESIÓN, PDF Y WHATSAPP --- */
+function imprimirFactura(numeroFactura) {
+  const f = facturas.find((fac) => fac.numero === numeroFactura);
+  const contImpresion = document.getElementById("contenedor-impresion-factura");
+  if (!f || !contImpresion) return;
+
+  contImpresion.innerHTML = renderizarDocumentoFactura(f);
+  const tarjeta = contImpresion.querySelector(".factura-card");
+  if (tarjeta) tarjeta.classList.add("factura-imprimiendo");
+
+  contImpresion.classList.remove("hidden");
+  document.body.classList.add("imprimiendo-factura");
+
+  const limpiarImpresion = () => {
+    document.body.classList.remove("imprimiendo-factura");
+    contImpresion.classList.add("hidden");
+    contImpresion.innerHTML = "";
+    window.removeEventListener("afterprint", limpiarImpresion);
+  };
+
+  window.addEventListener("afterprint", limpiarImpresion);
+  window.print();
+}
+
 function normalizarTelefonoWhatsApp(telefono) {
   let soloDigitos = String(telefono || "").replace(/\D/g, "");
   if (!soloDigitos) return "";
@@ -400,7 +423,10 @@ function renderizarDocumentoFactura(f) {
         </div>
       </div>
 
-      <div class="action-group" style="margin-top:12px;">
+      <div class="action-group no-imprimir" style="margin-top:12px;">
+        <button type="button" class="btn btn-confirm btn-sm" style="flex:1; margin-top:0;" onclick="imprimirFactura('${f.numero}')">
+          Imprimir
+        </button>
         <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="descargarFacturaPDF('${f.numero}')">
           Descargar PDF
         </button>

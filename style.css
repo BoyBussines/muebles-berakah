@@ -680,3 +680,32 @@ th {
   color: var(--success);
   min-height: 22px;
 }
+
+@media print {
+  body.imprimiendo-factura > *:not(#contenedor-impresion-factura) {
+    display: none !important;
+  }
+
+  body.imprimiendo-factura {
+    background: #ffffff !important;
+    min-height: auto;
+  }
+
+  #contenedor-impresion-factura {
+    display: flex !important;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+  }
+
+  .factura-card.factura-imprimiendo {
+    max-width: 100%;
+    width: 100%;
+    box-shadow: none;
+    border: 1px solid #ccc;
+  }
+
+  .factura-card.factura-imprimiendo .no-imprimir {
+    display: none !important;
+  }
+}
