@@ -167,6 +167,19 @@ function guardarAuditoriaFirestore(registro) {
     .catch((err) => console.error("Error guardando auditoría en Firestore:", err));
 }
 
+async function borrarAuditoriaFirestore() {
+  if (!firestoreActivo || !dbFirestore) return;
+  try {
+    const snap = await dbFirestore.collection("auditoria_operario").get();
+    if (snap.empty) return;
+    const batch = dbFirestore.batch();
+    snap.docs.forEach((doc) => batch.delete(doc.ref));
+    await batch.commit();
+  } catch (err) {
+    console.error("Error borrando auditoría en Firestore:", err);
+  }
+}
+
 /* --- ACCESO AL SITIO Y PERFILES --- */
 function validarAccesoSitio() {
   const input = document.getElementById("clave-sitio-input");
@@ -752,6 +765,14 @@ function registrarAccionOperarioInv(detalle) {
   guardarDatos();
   guardarAuditoriaFirestore(registro);
   if (adminAutenticado) renderResumenAdmin();
+}
+
+function borrarHistorialOperario() {
+  if (!adminAutenticado) return;
+  registrosOperarioInv = [];
+  guardarDatos();
+  borrarAuditoriaFirestore();
+  renderResumenAdmin();
 }
 
 function renderInventarioOperador() {
