@@ -63,10 +63,6 @@ function escucharColeccionesFirestore() {
   // 1. Inventario
   dbFirestore.collection("inventario").onSnapshot(
     (snap) => {
-      if (snap.empty && !localStorage.getItem(CLAVE_INV)) {
-        sembrarInventarioInicialFirestore();
-        return;
-      }
       if (!snap.empty) {
         muebles = snap.docs
           .map((d) => ({ ...d.data(), id: Number(d.data().id ?? d.id) }))
@@ -119,16 +115,6 @@ function escucharColeccionesFirestore() {
   );
 }
 
-function sembrarInventarioInicialFirestore() {
-  if (!firestoreActivo || !dbFirestore) return;
-  const batch = dbFirestore.batch();
-  inventarioInicial.forEach((m) => {
-    const ref = dbFirestore.collection("inventario").doc(String(m.id));
-    batch.set(ref, m);
-  });
-  batch.commit().catch((err) => console.error("Error sembrando inventario:", err));
-}
-
 function guardarMuebleFirestore(mueble) {
   if (!firestoreActivo || !dbFirestore || !mueble) return;
   dbFirestore
@@ -179,22 +165,6 @@ function guardarAuditoriaFirestore(registro) {
       timestamp: Date.now()
     })
     .catch((err) => console.error("Error guardando auditoría en Firestore:", err));
-}
-
-async function restaurarDemoFirestore() {
-  if (!firestoreActivo || !dbFirestore) return;
-  try {
-    const colecciones = ["inventario", "facturas", "clientes", "auditoria_operario"];
-    for (const col of colecciones) {
-      const snap = await dbFirestore.collection(col).get();
-      const batch = dbFirestore.batch();
-      snap.docs.forEach((doc) => batch.delete(doc.ref));
-      await batch.commit();
-    }
-    sembrarInventarioInicialFirestore();
-  } catch (err) {
-    console.error("Error restaurando demo en Firestore:", err);
-  }
 }
 
 /* --- ACCESO AL SITIO Y PERFILES --- */
@@ -770,26 +740,6 @@ function cerrarSesionAdmin() {
   ocultarTodasSubvistasAdmin();
   document.getElementById("bloqueo-admin").classList.remove("hidden");
   document.getElementById("indicador-rol").textContent = "Rol: Admin (Bloqueado)";
-}
-
-function restaurarDemo() {
-  muebles = structuredClone(inventarioInicial);
-  facturas = [];
-  clientes = {};
-  registrosOperarioInv = [];
-  cotizacion = [];
-  guardarDatos();
-  restaurarDemoFirestore();
-  actualizarContadorFacturasTop();
-  renderCatalogo();
-  renderCotizacion();
-  renderInventarioOperador();
-  renderFacturasOperador();
-  if (adminAutenticado) {
-    renderResumenAdmin();
-    renderInventarioAdmin();
-    renderFacturasAdmin();
-  }
 }
 
 /* --- OPERADOR: INVENTARIO Y CAMBIOS --- */

@@ -17,10 +17,10 @@ const firebaseConfig = {
 };
 
 const inventarioInicial = [
-  { id: 1, nombre: "Sala Modular Confort", cat: "Salas", precio: 2450000, stock: 5, medidas: "240 x 160 x 85 cm", mat: "Madera y tela gris" },
-  { id: 2, nombre: "Comedor 6 Puestos Cedro", cat: "Comedores", precio: 1890000, stock: 4, medidas: "160 x 90 x 76 cm", mat: "Madera cedro" },
-  { id: 3, nombre: "Cama Doble Imperial", cat: "Alcobas", precio: 1650000, stock: 6, medidas: "140 x 190 cm", mat: "Madera flormorado" },
-  { id: 4, nombre: "Escritorio Ejecutivo", cat: "Oficina", precio: 680000, stock: 10, medidas: "120 x 60 x 75 cm", mat: "Melamina y metal" },
-  { id: 5, nombre: "Poltrona Nórdica", cat: "Salas", precio: 790000, stock: 7, medidas: "75 x 80 x 85 cm", mat: "Pino y lino" },
-  { id: 6, nombre: "Clóset 4 Puertas", cat: "Alcobas", precio: 2100000, stock: 3, medidas: "180 x 200 x 55 cm", mat: "MDF laminado" }
+  { id: 1, nombre: "Sala Modular Confort", cat: "Salas", precio: 2450000, stock: 0, medidas: "240 x 160 x 85 cm", mat: "Madera y tela gris" },
+  { id: 2, nombre: "Comedor 6 Puestos Cedro", cat: "Comedores", precio: 1890000, stock: 0, medidas: "160 x 90 x 76 cm", mat: "Madera cedro" },
+  { id: 3, nombre: "Cama Doble Imperial", cat: "Alcobas", precio: 1650000, stock: 0, medidas: "140 x 190 cm", mat: "Madera flormorado" },
+  { id: 4, nombre: "Escritorio Ejecutivo", cat: "Oficina", precio: 680000, stock: 0, medidas: "120 x 60 x 75 cm", mat: "Melamina y metal" },
+  { id: 5, nombre: "Poltrona Nórdica", cat: "Salas", precio: 790000, stock: 0, medidas: "75 x 80 x 85 cm", mat: "Pino y lino" },
+  { id: 6, nombre: "Clóset 4 Puertas", cat: "Alcobas", precio: 2100000, stock: 0, medidas: "180 x 200 x 55 cm", mat: "MDF laminado" }
 ];
