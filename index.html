@@ -314,10 +314,22 @@
             </div>
           </div>
 
-          <!-- Apartado de Clientes (Solo Cédula + Nombre) -->
+          <!-- Apartado de Clientes (Nombre o Cédula) -->
           <div class="panel-box">
             <h2>Clientes (<span id="total-clientes">0</span>)</h2>
             <p class="specs" style="margin-bottom:8px;">Listado de cédula y nombre completo de clientes registrados.</p>
+            <div class="controls" style="margin-bottom:12px;">
+              <input
+                type="text"
+                class="search-box"
+                id="buscar-cliente-admin"
+                placeholder="Buscar cliente por nombre o número de cédula..."
+                oninput="renderResumenAdmin()"
+              >
+              <button type="button" class="btn btn-secondary btn-sm" onclick="limpiarBusquedaFactura('buscar-cliente-admin', renderResumenAdmin)">
+                Limpiar
+              </button>
+            </div>
             <div style="overflow-x:auto;">
               <table>
                 <thead>

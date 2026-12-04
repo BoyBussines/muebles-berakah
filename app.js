@@ -150,6 +150,15 @@ function guardarFacturaFirestore(factura) {
     .catch((err) => console.error("Error guardando factura en Firestore:", err));
 }
 
+function borrarFacturaFirestore(numeroFactura) {
+  if (!firestoreActivo || !dbFirestore || !numeroFactura) return;
+  dbFirestore
+    .collection("facturas")
+    .doc(String(numeroFactura))
+    .delete()
+    .catch((err) => console.error("Error borrando factura en Firestore:", err));
+}
+
 function guardarClienteFirestore(cedula, info) {
   if (!firestoreActivo || !dbFirestore || !cedula) return;
   const obj = typeof info === "string" ? { nombre: info, telefono: "" } : info;
@@ -188,8 +197,8 @@ async function borrarAuditoriaFirestore() {
   }
 }
 
-function restablecerStockCero() {
-  muebles = structuredClone(inventarioInicial).map((m) => ({ ...m, stock: 0 }));
+function aplicarStockManualDeCodigo() {
+  muebles = structuredClone(inventarioInicial);
   cotizacion = [];
   guardarDatos();
   muebles.forEach((m) => guardarMuebleFirestore(m));
@@ -353,7 +362,7 @@ function imprimirFactura(numeroFactura) {
   const contImpresion = document.getElementById("contenedor-impresion-factura");
   if (!f || !contImpresion) return;
 
-  contImpresion.innerHTML = renderizarDocumentoFactura(f);
+  contImpresion.innerHTML = renderizarDocumentoFactura(f, false);
   const tarjeta = contImpresion.querySelector(".factura-card");
   if (tarjeta) tarjeta.classList.add("factura-imprimiendo");
 
@@ -507,7 +516,15 @@ function enviarFacturaWhatsApp(numeroFactura) {
   window.open(url, "_blank", "noopener,noreferrer");
 }
 
-function renderizarDocumentoFactura(f) {
+function eliminarFacturaAdmin(numeroFactura) {
+  if (!adminAutenticado || !numeroFactura) return;
+  facturas = facturas.filter((fac) => fac.numero !== numeroFactura);
+  guardarDatos();
+  borrarFacturaFirestore(numeroFactura);
+  refrescarTodasLasVistas();
+}
+
+function renderizarDocumentoFactura(f, permitirEliminarAdmin = false) {
   const filasItems = f.items
     .map(
       (it) => `
@@ -527,6 +544,12 @@ function renderizarDocumentoFactura(f) {
     ? f.subtotal
     : f.total + (f.descuento || 0);
   const descuentoFactura = f.descuento || 0;
+
+  const botonEliminarAdmin = permitirEliminarAdmin
+    ? `<button type="button" class="btn btn-danger btn-sm" style="grid-column:1 / -1;" onclick="eliminarFacturaAdmin('${f.numero}')">
+         Eliminar factura
+       </button>`
+    : "";
 
   return `
     <article class="factura-card">
@@ -611,6 +634,7 @@ function renderizarDocumentoFactura(f) {
         <button type="button" class="btn btn-add btn-sm" onclick="enviarFacturaWhatsApp('${f.numero}')">
           WhatsApp + PDF
         </button>
+        ${botonEliminarAdmin}
       </div>
     </article>`;
 }
@@ -652,7 +676,7 @@ function renderFacturasOperador() {
     return;
   }
 
-  cont.innerHTML = `<div class="facturas-grid">${filtradas.map(renderizarDocumentoFactura).join("")}</div>`;
+  cont.innerHTML = `<div class="facturas-grid">${filtradas.map((f) => renderizarDocumentoFactura(f, false)).join("")}</div>`;
 }
 
 function renderFacturasAdmin() {
@@ -674,7 +698,7 @@ function renderFacturasAdmin() {
     return;
   }
 
-  listaFacturas.innerHTML = `<div class="facturas-grid">${filtradas.map(renderizarDocumentoFactura).join("")}</div>`;
+  listaFacturas.innerHTML = `<div class="facturas-grid">${filtradas.map((f) => renderizarDocumentoFactura(f, true)).join("")}</div>`;
 }
 
 function ocultarTodasVistasOperador() {
@@ -1002,8 +1026,19 @@ function registrarFactura() {
     return;
   }
 
-  const { subtotal, descuento, total, pagado, devuelta } = calcularTotalesVenta();
+  const cedula = document.getElementById("cliente-cedula").value.trim();
+  const nombreCliente = document.getElementById("cliente-nombre").value.trim();
+  const telefono = document.getElementById("cliente-telefono").value.trim();
   const metodo = document.getElementById("metodo-venta").value;
+  const dineroPagadoRaw = document.getElementById("dinero-pagado").value.trim();
+
+  if (!cedula || !nombreCliente || !telefono || dineroPagadoRaw === "") {
+    msg.style.color = "var(--danger)";
+    msg.textContent = "Por favor llena todos los campos de la factura (cédula, nombre, teléfono y dinero pagado).";
+    return;
+  }
+
+  const { subtotal, descuento, total, pagado, devuelta } = calcularTotalesVenta();
 
   if (metodo !== "Plan Separado" && pagado < total) {
     msg.style.color = "var(--danger)";
@@ -1011,14 +1046,8 @@ function registrarFactura() {
     return;
   }
 
-  const cedula = document.getElementById("cliente-cedula").value.trim() || "Sin cédula";
-  const nombreCliente = document.getElementById("cliente-nombre").value.trim() || "Consumidor Final";
-  const telefono = document.getElementById("cliente-telefono").value.trim() || "Sin teléfono";
-
-  if (cedula !== "Sin cédula" && nombreCliente !== "Consumidor Final") {
-    clientes[cedula] = { nombre: nombreCliente, telefono };
-    guardarClienteFirestore(cedula, clientes[cedula]);
-  }
+  clientes[cedula] = { nombre: nombreCliente, telefono };
+  guardarClienteFirestore(cedula, clientes[cedula]);
 
   cotizacion.forEach((item) => {
     const prod = muebles.find((m) => m.id === item.id);
@@ -1131,14 +1160,6 @@ function eliminarMueble(id) {
   renderInventarioAdmin();
 }
 
-function aplicarStockManualDeCodigo() {
-  muebles = structuredClone(inventarioInicial);
-  cotizacion = [];
-  guardarDatos();
-  muebles.forEach((m) => guardarMuebleFirestore(m));
-  refrescarTodasLasVistas();
-}
-
 function renderResumenAdmin() {
   const ahora = new Date();
   const mesActual = ahora.getMonth();
@@ -1170,13 +1191,26 @@ function renderResumenAdmin() {
   }
 
   const entradasClientes = Object.entries(clientes);
-  document.getElementById("total-clientes").textContent = entradasClientes.length;
+  const consultaCliente = (document.getElementById("buscar-cliente-admin")?.value || "").trim().toLowerCase();
+  const clientesFiltrados = consultaCliente
+    ? entradasClientes.filter(([cedula, info]) => {
+        const nombre = typeof info === "string" ? info : info.nombre || "";
+        return String(cedula).toLowerCase().includes(consultaCliente) || nombre.toLowerCase().includes(consultaCliente);
+      })
+    : entradasClientes;
+
+  document.getElementById("total-clientes").textContent = consultaCliente
+    ? `${clientesFiltrados.length} de ${entradasClientes.length}`
+    : entradasClientes.length;
+
   const tbodyClientes = document.getElementById("tabla-clientes-admin");
 
   if (entradasClientes.length === 0) {
     tbodyClientes.innerHTML = `<tr><td colspan="2" class="specs">No hay clientes registrados.</td></tr>`;
+  } else if (clientesFiltrados.length === 0) {
+    tbodyClientes.innerHTML = `<tr><td colspan="2" class="specs">No se encontraron clientes con "${consultaCliente}".</td></tr>`;
   } else {
-    tbodyClientes.innerHTML = entradasClientes
+    tbodyClientes.innerHTML = clientesFiltrados
       .map(([cedula, info]) => {
         const nombre = typeof info === "string" ? info : info.nombre;
         return `
