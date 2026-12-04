@@ -1,6 +1,6 @@
 let muebles = JSON.parse(localStorage.getItem(CLAVE_INV)) || structuredClone(inventarioInicial);
 let facturas = JSON.parse(localStorage.getItem(CLAVE_FAC)) || [];
-let clientes = JSON.parse(localStorage.getItem(CLAVE_CLI)) || structuredClone(clientesIniciales);
+let clientes = JSON.parse(localStorage.getItem(CLAVE_CLI)) || {};
 let registrosOperarioInv = JSON.parse(localStorage.getItem(CLAVE_OP_INGRESOS)) || [];
 
 let catActual = "Todos";
@@ -93,21 +93,15 @@ function escucharColeccionesFirestore() {
   // 3. Clientes
   dbFirestore.collection("clientes").onSnapshot(
     (snap) => {
-      if (snap.empty && !localStorage.getItem(CLAVE_CLI)) {
-        sembrarClientesInicialesFirestore();
-        return;
-      }
-      if (!snap.empty) {
-        const mapa = {};
-        snap.docs.forEach((d) => {
-          const data = d.data();
-          const ced = String(data.cedula || d.id);
-          mapa[ced] = { nombre: data.nombre || "", telefono: data.telefono || "" };
-        });
-        clientes = mapa;
-        localStorage.setItem(CLAVE_CLI, JSON.stringify(clientes));
-        refrescarTodasLasVistas();
-      }
+      const mapa = {};
+      snap.docs.forEach((d) => {
+        const data = d.data();
+        const ced = String(data.cedula || d.id);
+        mapa[ced] = { nombre: data.nombre || "", telefono: data.telefono || "" };
+      });
+      clientes = mapa;
+      localStorage.setItem(CLAVE_CLI, JSON.stringify(clientes));
+      refrescarTodasLasVistas();
     },
     (err) => console.error("Error escuchando clientes:", err)
   );
@@ -133,20 +127,6 @@ function sembrarInventarioInicialFirestore() {
     batch.set(ref, m);
   });
   batch.commit().catch((err) => console.error("Error sembrando inventario:", err));
-}
-
-function sembrarClientesInicialesFirestore() {
-  if (!firestoreActivo || !dbFirestore) return;
-  const batch = dbFirestore.batch();
-  Object.entries(clientesIniciales).forEach(([cedula, info]) => {
-    const ref = dbFirestore.collection("clientes").doc(String(cedula));
-    batch.set(ref, {
-      cedula: String(cedula),
-      nombre: info.nombre || "",
-      telefono: info.telefono || ""
-    });
-  });
-  batch.commit().catch((err) => console.error("Error sembrando clientes:", err));
 }
 
 function guardarMuebleFirestore(mueble) {
@@ -212,7 +192,6 @@ async function restaurarDemoFirestore() {
       await batch.commit();
     }
     sembrarInventarioInicialFirestore();
-    sembrarClientesInicialesFirestore();
   } catch (err) {
     console.error("Error restaurando demo en Firestore:", err);
   }
@@ -796,7 +775,7 @@ function cerrarSesionAdmin() {
 function restaurarDemo() {
   muebles = structuredClone(inventarioInicial);
   facturas = [];
-  clientes = structuredClone(clientesIniciales);
+  clientes = {};
   registrosOperarioInv = [];
   cotizacion = [];
   guardarDatos();

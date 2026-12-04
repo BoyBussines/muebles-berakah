@@ -24,9 +24,3 @@ const inventarioInicial = [
   { id: 5, nombre: "Poltrona Nórdica", cat: "Salas", precio: 790000, stock: 7, medidas: "75 x 80 x 85 cm", mat: "Pino y lino" },
   { id: 6, nombre: "Clóset 4 Puertas", cat: "Alcobas", precio: 2100000, stock: 3, medidas: "180 x 200 x 55 cm", mat: "MDF laminado" }
 ];
-
-const clientesIniciales = {
-  "1082990123": { nombre: "Carlos Alberto Gómez Pérez", telefono: "3004567890" },
-  "1082456789": { nombre: "María Fernanda López Ruiz", telefono: "3127894561" },
-  "1004321987": { nombre: "Jhon Andris Agudelo Herrera", telefono: "3156543210" }
-};
