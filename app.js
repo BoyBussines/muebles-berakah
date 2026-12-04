@@ -1,4 +1,7 @@
-let muebles = JSON.parse(localStorage.getItem(CLAVE_INV)) || structuredClone(inventarioInicial);
+const tieneInvGuardado = localStorage.getItem(CLAVE_INV) !== null;
+let muebles = tieneInvGuardado
+  ? JSON.parse(localStorage.getItem(CLAVE_INV))
+  : structuredClone(inventarioInicial);
 let facturas = JSON.parse(localStorage.getItem(CLAVE_FAC)) || [];
 let clientes = JSON.parse(localStorage.getItem(CLAVE_CLI)) || {};
 let registrosOperarioInv = JSON.parse(localStorage.getItem(CLAVE_OP_INGRESOS)) || [];
@@ -68,6 +71,11 @@ function escucharColeccionesFirestore() {
           .map((d) => ({ ...d.data(), id: Number(d.data().id ?? d.id) }))
           .sort((a, b) => a.id - b.id);
         localStorage.setItem(CLAVE_INV, JSON.stringify(muebles));
+        refrescarTodasLasVistas();
+      } else if (!tieneInvGuardado) {
+        muebles = structuredClone(inventarioInicial);
+        localStorage.setItem(CLAVE_INV, JSON.stringify(muebles));
+        muebles.forEach((m) => guardarMuebleFirestore(m));
         refrescarTodasLasVistas();
       }
     },
@@ -178,6 +186,14 @@ async function borrarAuditoriaFirestore() {
   } catch (err) {
     console.error("Error borrando auditoría en Firestore:", err);
   }
+}
+
+function restablecerStockCero() {
+  muebles = structuredClone(inventarioInicial).map((m) => ({ ...m, stock: 0 }));
+  cotizacion = [];
+  guardarDatos();
+  muebles.forEach((m) => guardarMuebleFirestore(m));
+  refrescarTodasLasVistas();
 }
 
 /* --- ACCESO AL SITIO Y PERFILES --- */
@@ -373,7 +389,6 @@ function descargarFacturaPDF(numeroFactura) {
   }
 
   const { jsPDF } = window.jspdf;
-  // Formato tipo tirilla compacta (ancho 226 pt ≈ 80 mm, alto 440 pt)
   const doc = new jsPDF({ unit: "pt", format: [226, 440] });
   const subtotalFactura = typeof f.subtotal === "number" ? f.subtotal : f.total + (f.descuento || 0);
   const descuentoFactura = f.descuento || 0;
