@@ -1131,6 +1131,14 @@ function eliminarMueble(id) {
   renderInventarioAdmin();
 }
 
+function aplicarStockManualDeCodigo() {
+  muebles = structuredClone(inventarioInicial);
+  cotizacion = [];
+  guardarDatos();
+  muebles.forEach((m) => guardarMuebleFirestore(m));
+  refrescarTodasLasVistas();
+}
+
 function renderResumenAdmin() {
   const ahora = new Date();
   const mesActual = ahora.getMonth();
