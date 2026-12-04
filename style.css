@@ -31,7 +31,7 @@ body {
   padding: 20px;
   background:
     linear-gradient(rgba(15, 23, 42, 0.48), rgba(15, 23, 42, 0.55)),
-    url("FondoMuebleria.jpeg") center / cover no-repeat fixed;
+    url("FondoMuebleria.jpg") center / cover no-repeat fixed;
 }
 
 .auth-box {
@@ -659,6 +659,25 @@ th {
   padding-top: 6px;
   margin-top: 4px;
   border-top: 1px solid var(--border);
+}
+
+.factura-acciones {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+  align-items: stretch;
+}
+
+.factura-acciones .btn {
+  margin-top: 0 !important;
+  padding: 8px 6px;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 }
 
 .admin-top-bar {

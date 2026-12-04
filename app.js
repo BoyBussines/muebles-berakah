@@ -17,6 +17,207 @@ const DESCUENTOS_PERMITIDOS = [0, 10000, 20000, 30000, 40000, 50000];
 const formatoCOP = (n) =>
   new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(n);
 
+/* --- FIREBASE CLOUD FIRESTORE --- */
+let dbFirestore = null;
+let firestoreActivo = false;
+
+function inicializarFirestore() {
+  try {
+    if (
+      typeof firebase === "undefined" ||
+      typeof firebaseConfig === "undefined" ||
+      !firebaseConfig.apiKey ||
+      !firebaseConfig.projectId
+    ) {
+      return;
+    }
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    dbFirestore = firebase.firestore();
+    firestoreActivo = true;
+    escucharColeccionesFirestore();
+  } catch (err) {
+    console.warn("Firestore no disponible, usando caché local:", err);
+    firestoreActivo = false;
+  }
+}
+
+function refrescarTodasLasVistas() {
+  actualizarContadorFacturasTop();
+  renderCatalogo();
+  renderCotizacion();
+  renderInventarioOperador();
+  renderFacturasOperador();
+  if (adminAutenticado) {
+    renderResumenAdmin();
+    renderInventarioAdmin();
+    renderFacturasAdmin();
+  }
+}
+
+function escucharColeccionesFirestore() {
+  if (!firestoreActivo || !dbFirestore) return;
+
+  // 1. Inventario
+  dbFirestore.collection("inventario").onSnapshot(
+    (snap) => {
+      if (snap.empty && !localStorage.getItem(CLAVE_INV)) {
+        sembrarInventarioInicialFirestore();
+        return;
+      }
+      if (!snap.empty) {
+        muebles = snap.docs
+          .map((d) => ({ ...d.data(), id: Number(d.data().id ?? d.id) }))
+          .sort((a, b) => a.id - b.id);
+        localStorage.setItem(CLAVE_INV, JSON.stringify(muebles));
+        refrescarTodasLasVistas();
+      }
+    },
+    (err) => console.error("Error escuchando inventario:", err)
+  );
+
+  // 2. Facturas
+  dbFirestore.collection("facturas").onSnapshot(
+    (snap) => {
+      const lista = snap.docs.map((d) => d.data());
+      lista.sort((a, b) => String(b.numero || "").localeCompare(String(a.numero || "")));
+      facturas = lista;
+      localStorage.setItem(CLAVE_FAC, JSON.stringify(facturas));
+      refrescarTodasLasVistas();
+    },
+    (err) => console.error("Error escuchando facturas:", err)
+  );
+
+  // 3. Clientes
+  dbFirestore.collection("clientes").onSnapshot(
+    (snap) => {
+      if (snap.empty && !localStorage.getItem(CLAVE_CLI)) {
+        sembrarClientesInicialesFirestore();
+        return;
+      }
+      if (!snap.empty) {
+        const mapa = {};
+        snap.docs.forEach((d) => {
+          const data = d.data();
+          const ced = String(data.cedula || d.id);
+          mapa[ced] = { nombre: data.nombre || "", telefono: data.telefono || "" };
+        });
+        clientes = mapa;
+        localStorage.setItem(CLAVE_CLI, JSON.stringify(clientes));
+        refrescarTodasLasVistas();
+      }
+    },
+    (err) => console.error("Error escuchando clientes:", err)
+  );
+
+  // 4. Auditoría / Cambios del operario en inventario
+  dbFirestore.collection("auditoria_operario").onSnapshot(
+    (snap) => {
+      const regs = snap.docs.map((d) => ({ ...d.data(), _ts: d.data().timestamp || 0 }));
+      regs.sort((a, b) => b._ts - a._ts);
+      registrosOperarioInv = regs.map(({ _ts, ...rest }) => rest);
+      localStorage.setItem(CLAVE_OP_INGRESOS, JSON.stringify(registrosOperarioInv));
+      if (adminAutenticado) renderResumenAdmin();
+    },
+    (err) => console.error("Error escuchando auditoría:", err)
+  );
+}
+
+function sembrarInventarioInicialFirestore() {
+  if (!firestoreActivo || !dbFirestore) return;
+  const batch = dbFirestore.batch();
+  inventarioInicial.forEach((m) => {
+    const ref = dbFirestore.collection("inventario").doc(String(m.id));
+    batch.set(ref, m);
+  });
+  batch.commit().catch((err) => console.error("Error sembrando inventario:", err));
+}
+
+function sembrarClientesInicialesFirestore() {
+  if (!firestoreActivo || !dbFirestore) return;
+  const batch = dbFirestore.batch();
+  Object.entries(clientesIniciales).forEach(([cedula, info]) => {
+    const ref = dbFirestore.collection("clientes").doc(String(cedula));
+    batch.set(ref, {
+      cedula: String(cedula),
+      nombre: info.nombre || "",
+      telefono: info.telefono || ""
+    });
+  });
+  batch.commit().catch((err) => console.error("Error sembrando clientes:", err));
+}
+
+function guardarMuebleFirestore(mueble) {
+  if (!firestoreActivo || !dbFirestore || !mueble) return;
+  dbFirestore
+    .collection("inventario")
+    .doc(String(mueble.id))
+    .set(mueble)
+    .catch((err) => console.error("Error guardando mueble en Firestore:", err));
+}
+
+function borrarMuebleFirestore(id) {
+  if (!firestoreActivo || !dbFirestore) return;
+  dbFirestore
+    .collection("inventario")
+    .doc(String(id))
+    .delete()
+    .catch((err) => console.error("Error borrando mueble en Firestore:", err));
+}
+
+function guardarFacturaFirestore(factura) {
+  if (!firestoreActivo || !dbFirestore || !factura) return;
+  dbFirestore
+    .collection("facturas")
+    .doc(String(factura.numero))
+    .set(factura)
+    .catch((err) => console.error("Error guardando factura en Firestore:", err));
+}
+
+function guardarClienteFirestore(cedula, info) {
+  if (!firestoreActivo || !dbFirestore || !cedula) return;
+  const obj = typeof info === "string" ? { nombre: info, telefono: "" } : info;
+  dbFirestore
+    .collection("clientes")
+    .doc(String(cedula))
+    .set({
+      cedula: String(cedula),
+      nombre: obj.nombre || "",
+      telefono: obj.telefono || ""
+    })
+    .catch((err) => console.error("Error guardando cliente en Firestore:", err));
+}
+
+function guardarAuditoriaFirestore(registro) {
+  if (!firestoreActivo || !dbFirestore || !registro) return;
+  dbFirestore
+    .collection("auditoria_operario")
+    .add({
+      ...registro,
+      timestamp: Date.now()
+    })
+    .catch((err) => console.error("Error guardando auditoría en Firestore:", err));
+}
+
+async function restaurarDemoFirestore() {
+  if (!firestoreActivo || !dbFirestore) return;
+  try {
+    const colecciones = ["inventario", "facturas", "clientes", "auditoria_operario"];
+    for (const col of colecciones) {
+      const snap = await dbFirestore.collection(col).get();
+      const batch = dbFirestore.batch();
+      snap.docs.forEach((doc) => batch.delete(doc.ref));
+      await batch.commit();
+    }
+    sembrarInventarioInicialFirestore();
+    sembrarClientesInicialesFirestore();
+  } catch (err) {
+    console.error("Error restaurando demo en Firestore:", err);
+  }
+}
+
 /* --- ACCESO AL SITIO Y PERFILES --- */
 function validarAccesoSitio() {
   const input = document.getElementById("clave-sitio-input");
@@ -229,7 +430,7 @@ function descargarFacturaPDF(numeroFactura) {
   doc.setTextColor(90, 105, 120);
   doc.text("Lugar de Bendición para tu hogar", 113, y, { align: "center" });
   y += 10;
-  doc.text("Comprobante de Venta (Sin IVA)", 113, y, { align: "center" });
+  doc.text("Comprobante de Venta", 113, y, { align: "center" });
 
   y += 14;
   doc.setFont("helvetica", "bold");
@@ -317,7 +518,7 @@ function enviarFacturaWhatsApp(numeroFactura) {
     `Detalle:`,
     resumenItems,
     ``,
-    `*Total (Sin IVA): ${formatoCOP(f.total)}*`,
+    `*Total: ${formatoCOP(f.total)}*`,
     `Te adjunto el archivo *${f.numero}.pdf*.`
   ].join("\n");
 
@@ -358,7 +559,7 @@ function renderizarDocumentoFactura(f) {
           <div>
             <strong>Muebles Berakah</strong>
             <span>Lugar de Bendición para tu hogar</span>
-            <span>Comprobante de Venta (Sin IVA)</span>
+            <span>Comprobante de Venta</span>
           </div>
         </div>
         <div class="factura-meta-badge">
@@ -418,19 +619,19 @@ function renderizarDocumentoFactura(f) {
           <strong>${formatoCOP(f.devuelta)}</strong>
         </div>
         <div class="factura-total-final">
-          <span>TOTAL (Sin IVA):</span>
+          <span>TOTAL:</span>
           <span>${formatoCOP(f.total)}</span>
         </div>
       </div>
 
-      <div class="action-group no-imprimir" style="margin-top:12px;">
-        <button type="button" class="btn btn-confirm btn-sm" style="flex:1; margin-top:0;" onclick="imprimirFactura('${f.numero}')">
+      <div class="factura-acciones no-imprimir">
+        <button type="button" class="btn btn-confirm btn-sm" onclick="imprimirFactura('${f.numero}')">
           Imprimir
         </button>
-        <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="descargarFacturaPDF('${f.numero}')">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="descargarFacturaPDF('${f.numero}')">
           Descargar PDF
         </button>
-        <button type="button" class="btn btn-add btn-sm" style="flex:1;" onclick="enviarFacturaWhatsApp('${f.numero}')">
+        <button type="button" class="btn btn-add btn-sm" onclick="enviarFacturaWhatsApp('${f.numero}')">
           WhatsApp + PDF
         </button>
       </div>
@@ -599,6 +800,7 @@ function restaurarDemo() {
   registrosOperarioInv = [];
   cotizacion = [];
   guardarDatos();
+  restaurarDemoFirestore();
   actualizarContadorFacturasTop();
   renderCatalogo();
   renderCotizacion();
@@ -613,11 +815,13 @@ function restaurarDemo() {
 
 /* --- OPERADOR: INVENTARIO Y CAMBIOS --- */
 function registrarAccionOperarioInv(detalle) {
-  registrosOperarioInv.unshift({
+  const registro = {
     fecha: new Date().toLocaleString("es-CO"),
     detalle: `El operador cambió el inventario: ${detalle}`
-  });
+  };
+  registrosOperarioInv.unshift(registro);
   guardarDatos();
+  guardarAuditoriaFirestore(registro);
   if (adminAutenticado) renderResumenAdmin();
 }
 
@@ -647,6 +851,7 @@ function ajustarStockOperador(id, delta) {
   const stockAnterior = prod.stock;
   prod.stock = Math.max(prod.stock + delta, 0);
   guardarDatos();
+  guardarMuebleFirestore(prod);
   renderCatalogo();
   renderInventarioOperador();
   if (adminAutenticado) renderInventarioAdmin();
@@ -671,13 +876,15 @@ function agregarMuebleDesdeOperador() {
   }
 
   const nuevoId = muebles.length ? Math.max(...muebles.map((m) => m.id)) + 1 : 1;
-  muebles.push({ id: nuevoId, nombre, cat, precio, stock, medidas, mat });
+  const nuevoMueble = { id: nuevoId, nombre, cat, precio, stock, medidas, mat };
+  muebles.push(nuevoMueble);
 
   ["op-inv-nombre", "op-inv-precio", "op-inv-stock", "op-inv-medidas", "op-inv-mat"].forEach((id) => {
     document.getElementById(id).value = "";
   });
 
   guardarDatos();
+  guardarMuebleFirestore(nuevoMueble);
   renderCatalogo();
   renderInventarioOperador();
   if (adminAutenticado) renderInventarioAdmin();
@@ -845,11 +1052,15 @@ function registrarFactura() {
 
   if (cedula !== "Sin cédula" && nombreCliente !== "Consumidor Final") {
     clientes[cedula] = { nombre: nombreCliente, telefono };
+    guardarClienteFirestore(cedula, clientes[cedula]);
   }
 
   cotizacion.forEach((item) => {
     const prod = muebles.find((m) => m.id === item.id);
-    if (prod) prod.stock = Math.max(prod.stock - item.cant, 0);
+    if (prod) {
+      prod.stock = Math.max(prod.stock - item.cant, 0);
+      guardarMuebleFirestore(prod);
+    }
   });
 
   const ahora = new Date();
@@ -882,6 +1093,7 @@ function registrarFactura() {
   };
 
   facturas.unshift(nuevaFactura);
+  guardarFacturaFirestore(nuevaFactura);
 
   cotizacion = [];
   document.getElementById("cliente-cedula").value = "";
@@ -892,16 +1104,7 @@ function registrarFactura() {
   document.getElementById("estado-cliente").textContent = "Ingresa la cédula para autocompletar nombre y teléfono.";
 
   guardarDatos();
-  actualizarContadorFacturasTop();
-  renderCatalogo();
-  renderCotizacion();
-  renderInventarioOperador();
-  renderFacturasOperador();
-  if (adminAutenticado) {
-    renderResumenAdmin();
-    renderInventarioAdmin();
-    renderFacturasAdmin();
-  }
+  refrescarTodasLasVistas();
 
   msg.style.color = "var(--success)";
   msg.textContent = `${numero} registrada • Rebaja: ${formatoCOP(descuento)} • Devuelta: ${formatoCOP(devuelta)}`;
@@ -924,13 +1127,15 @@ function agregarNuevoMueble() {
   }
 
   const nuevoId = muebles.length ? Math.max(...muebles.map((m) => m.id)) + 1 : 1;
-  muebles.push({ id: nuevoId, nombre, cat, precio, stock, medidas, mat });
+  const nuevoMueble = { id: nuevoId, nombre, cat, precio, stock, medidas, mat };
+  muebles.push(nuevoMueble);
 
   ["inv-nombre", "inv-precio", "inv-stock", "inv-medidas", "inv-mat"].forEach((id) => {
     document.getElementById(id).value = "";
   });
 
   guardarDatos();
+  guardarMuebleFirestore(nuevoMueble);
   renderCatalogo();
   renderInventarioOperador();
   renderInventarioAdmin();
@@ -944,6 +1149,7 @@ function ajustarStock(id, delta) {
   if (!prod) return;
   prod.stock = Math.max(prod.stock + delta, 0);
   guardarDatos();
+  guardarMuebleFirestore(prod);
   renderCatalogo();
   renderInventarioOperador();
   renderInventarioAdmin();
@@ -953,6 +1159,7 @@ function eliminarMueble(id) {
   muebles = muebles.filter((m) => m.id !== id);
   cotizacion = cotizacion.filter((c) => c.id !== id);
   guardarDatos();
+  borrarMuebleFirestore(id);
   renderCatalogo();
   renderCotizacion();
   renderInventarioOperador();
@@ -978,7 +1185,7 @@ function renderResumenAdmin() {
   document.getElementById("conteo-facturas-mes").textContent = `Facturas del mes: ${facturasMes.length}`;
   document.getElementById("ganancias-mes").textContent = formatoCOP(gananciasMes);
   document.getElementById("detalle-ganancias-mes").textContent =
-    `${facturasMes.length} ${facturasMes.length === 1 ? "factura registrada" : "facturas registradas"} en ${nombreMes} (Sin IVA).`;
+    `${facturasMes.length} ${facturasMes.length === 1 ? "factura registrada" : "facturas registradas"} en ${nombreMes}.`;
 
   const histEl = document.getElementById("historial-ingresos-op");
   if (registrosOperarioInv.length === 0) {
@@ -1046,3 +1253,4 @@ renderCatalogo();
 renderCotizacion();
 renderInventarioOperador();
 renderFacturasOperador();
+inicializarFirestore();

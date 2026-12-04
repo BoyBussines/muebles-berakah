@@ -7,6 +7,15 @@ const CLAVE_FAC = "berakah_fac_v6";
 const CLAVE_CLI = "berakah_cli_v6";
 const CLAVE_OP_INGRESOS = "berakah_op_ingresos_v6";
 
+const firebaseConfig = {
+  apiKey: "AIzaSyAjR0dA926PjC-9FjOnHgM-GTnN-24dD98",
+  authDomain: "muebles-berakah.firebaseapp.com",
+  projectId: "muebles-berakah",
+  storageBucket: "muebles-berakah.firebasestorage.app",
+  messagingSenderId: "1063938185958",
+  appId: "1:1063938185958:web:4f89ccb513e6657bd8f927"
+};
+
 const inventarioInicial = [
   { id: 1, nombre: "Sala Modular Confort", cat: "Salas", precio: 2450000, stock: 5, medidas: "240 x 160 x 85 cm", mat: "Madera y tela gris" },
   { id: 2, nombre: "Comedor 6 Puestos Cedro", cat: "Comedores", precio: 1890000, stock: 4, medidas: "160 x 90 x 76 cm", mat: "Madera cedro" },
