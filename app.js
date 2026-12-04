@@ -1121,8 +1121,7 @@ function renderResumenAdmin() {
     histEl.textContent = "El operador aún no ha realizado cambios en el inventario.";
   } else {
     histEl.innerHTML = registrosOperarioInv
-      .slice(0, 10)
-      .map((r) => `<div style="margin-bottom:4px;">• <strong>${r.fecha}</strong> — ${r.detalle}</div>`)
+      .map((r) => `<div style="margin-bottom:6px;">• <strong>${r.fecha}</strong> — ${r.detalle}</div>`)
       .join("");
   }
 

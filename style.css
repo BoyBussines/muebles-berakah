@@ -700,6 +700,36 @@ th {
   min-height: 22px;
 }
 
+.historial-scroll-box {
+  margin-top: 8px;
+  max-height: 155px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--primary-soft);
+}
+
+.site-footer {
+  max-width: 1200px;
+  margin: 24px auto 20px;
+  padding: 14px 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.site-footer strong {
+  color: var(--primary-dark);
+}
+
 @media print {
   body.imprimiendo-factura > *:not(#contenedor-impresion-factura) {
     display: none !important;
