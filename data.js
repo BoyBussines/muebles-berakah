@@ -17,10 +17,28 @@ const firebaseConfig = {
 };
 
 const inventarioInicial = [
-  { id: 1, nombre: "Sala Modular Confort", cat: "Salas", precio: 2450000, stock: 0, medidas: "240 x 160 x 85 cm", mat: "Madera y tela gris" },
-  { id: 2, nombre: "Comedor 6 Puestos Cedro", cat: "Comedores", precio: 1890000, stock: 0, medidas: "160 x 90 x 76 cm", mat: "Madera cedro" },
-  { id: 3, nombre: "Cama Doble Imperial", cat: "Alcobas", precio: 1650000, stock: 0, medidas: "140 x 190 cm", mat: "Madera flormorado" },
-  { id: 4, nombre: "Escritorio Ejecutivo", cat: "Oficina", precio: 680000, stock: 0, medidas: "120 x 60 x 75 cm", mat: "Melamina y metal" },
-  { id: 5, nombre: "Poltrona Nórdica", cat: "Salas", precio: 790000, stock: 0, medidas: "75 x 80 x 85 cm", mat: "Pino y lino" },
-  { id: 6, nombre: "Clóset 4 Puertas", cat: "Alcobas", precio: 2100000, stock: 0, medidas: "180 x 200 x 55 cm", mat: "MDF laminado" }
+  { id: 1, nombre: "Sala Modular Confort", cat: "Sala", precio: 0, stock: 0, medidas: "null x null x null cm", mat: "null" },
+  { id: 2, nombre: "Comedor 6 Puestos Cedro", cat: "Comedores", precio: 0, stock: 0, medidas: "null x null x null cm", mat: "null" },
+  { id: 3, nombre: "Cama Doble Imperial", cat: "Alcobas", precio: 0, stock: 0, medidas: "140 x 190 cm", mat: "null" },
+  { id: 4, nombre: "Escritorio Ejecutivo", cat: "Oficina", precio: 0, stock: 0, medidas: "null x null x null cm", mat: "null" },
+  { id: 5, nombre: "Cama Dakota x1.40", cat: "Alcobas", precio: 0, stock: 0, medidas: "140 x 190 cm", mat: "null" },
+  { id: 6, nombre: "Cama Dakota x1.00", cat: "Alcobas", precio: 0, stock: 0, medidas: "140 x 190 cm", mat: "null" },
+  { id: 7, nombre: "Clóset 5 Puertas", cat: "Alcobas", precio: 0, stock: 0, medidas: "null x null x null cm", mat: "null" },
+  { id: 8, nombre: "Clóset 4 Puertas", cat: "Alcobas", precio: 0, stock: 0, medidas: "null x null x null cm", mat: "null" },
+  { id: 9, nombre: "Clóset 3 Puertas Alto", cat: "Alcobas", precio: 0, stock: 0, medidas: "null x null x null cm", mat: "null" },
+  { id: 10, nombre: "Clóset 3 Puertas Enano", cat: "Alcobas", precio: 0, stock: 0, medidas: "null x null x null cm", mat: "null" },
+  { id: 11, nombre: "Clóset Mediano", cat: "Alcobas", precio: 0, stock: 0, medidas: "null x null x null cm", mat: "null" },
+  { id: 12, nombre: "Clóset Pequeño", cat: "Alcobas", precio: 0, stock: 0, medidas: "null x null x null cm", mat: "null" },
+  { id: 13, nombre: "Hollywood", cat: "Alcobas", precio: 0, stock: 0, medidas: "null x null x null cm", mat: "null" },
+  { id: 14, nombre: "Comodas", cat: "Alcobas", precio: 0, stock: 0, medidas: "null x null x null cm", mat: "null" },
+  { id: 15, nombre: "Cuadros", cat: "Sala", precio: 0, stock: 0, medidas: "null x null cm", mat: "null" },
+  { id: 16, nombre: "Somier x1.00", cat: "Alcobas", precio: 0, stock: 0, medidas: "100 x 190 cm", mat: "null" },
+  { id: 17, nombre: "Somier x1.40", cat: "Alcobas", precio: 0, stock: 0, medidas: "140 x 190 cm", mat: "null" },
+  { id: 18, nombre: "Somier 2x2", cat: "Alcobas", precio: 0, stock: 0, medidas: "200 x 200 cm", mat: "null" },
+  { id: 19, nombre: "Mesedora Sebastiana", cat: "Sala", precio: 0, stock: 0, medidas: "null", mat: "null" },
+  { id: 20, nombre: "Mesedora Catalana", cat: "Sala", precio: 0, stock: 0, medidas: "null", mat: "null" },
+  { id: 21, nombre: "Mesedora Palitos", cat: "Sala", precio: 0, stock: 0, medidas: "null", mat: "null" },
+  { id: 22, nombre: "Mesedora de niños", cat: "Sala", precio: 0, stock: 0, medidas: "null", mat: "null" },
+  { id: 23, nombre: "Almohadas", cat: "Alcobas", precio: 0, stock: 0, medidas: "null x null x null cm", mat: "null" }
+
 ];
