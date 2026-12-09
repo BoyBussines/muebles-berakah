@@ -356,7 +356,7 @@ function calcularTotalesVenta() {
   return { subtotal, descuento, total, pagado, devuelta };
 }
 
-/* --- IMPRESIÓN, PDF Y WHATSAPP --- */
+/* --- IMPRESIÓN Y PDF --- */
 function imprimirFactura(numeroFactura) {
   const f = facturas.find((fac) => fac.numero === numeroFactura);
   const contImpresion = document.getElementById("contenedor-impresion-factura");
@@ -378,14 +378,6 @@ function imprimirFactura(numeroFactura) {
 
   window.addEventListener("afterprint", limpiarImpresion);
   window.print();
-}
-
-function normalizarTelefonoWhatsApp(telefono) {
-  let soloDigitos = String(telefono || "").replace(/\D/g, "");
-  if (!soloDigitos) return "";
-  if (soloDigitos.startsWith("00")) soloDigitos = soloDigitos.slice(2);
-  if (soloDigitos.length === 10) return `57${soloDigitos}`;
-  return soloDigitos;
 }
 
 function descargarFacturaPDF(numeroFactura) {
@@ -483,37 +475,6 @@ function descargarFacturaPDF(numeroFactura) {
   doc.text(formatoCOP(f.total), xDer, y, { align: "right" });
 
   doc.save(`${f.numero}.pdf`);
-}
-
-function enviarFacturaWhatsApp(numeroFactura) {
-  const f = facturas.find((fac) => fac.numero === numeroFactura);
-  if (!f) return;
-
-  descargarFacturaPDF(numeroFactura);
-
-  const resumenItems = f.items
-    .map((it) => `- ${it.cant}x ${it.nombre} (${formatoCOP(it.subtotal)})`)
-    .join("\n");
-
-  const mensaje = [
-    `*Muebles Berakah* - Lugar de Bendición para tu hogar`,
-    `Comprobante *${f.numero}* (${f.fecha})`,
-    `Cliente: ${f.cliente} (CC ${f.cedula})`,
-    `Medio de pago: ${f.metodo}`,
-    ``,
-    `Detalle:`,
-    resumenItems,
-    ``,
-    `*Total: ${formatoCOP(f.total)}*`,
-    `Te adjunto el archivo *${f.numero}.pdf*.`
-  ].join("\n");
-
-  const telWA = normalizarTelefonoWhatsApp(f.telefono);
-  const url = telWA
-    ? `https://web.whatsapp.com/send?phone=${telWA}&text=${encodeURIComponent(mensaje)}`
-    : `https://web.whatsapp.com/send?text=${encodeURIComponent(mensaje)}`;
-
-  window.open(url, "_blank", "noopener,noreferrer");
 }
 
 function eliminarFacturaAdmin(numeroFactura) {
@@ -630,9 +591,6 @@ function renderizarDocumentoFactura(f, permitirEliminarAdmin = false) {
         </button>
         <button type="button" class="btn btn-secondary btn-sm" onclick="descargarFacturaPDF('${f.numero}')">
           Descargar PDF
-        </button>
-        <button type="button" class="btn btn-add btn-sm" onclick="enviarFacturaWhatsApp('${f.numero}')">
-          WhatsApp + PDF
         </button>
         ${botonEliminarAdmin}
       </div>
