@@ -112,8 +112,11 @@
           <button class="cat-btn" onclick="filtrarCat('Salas', this)">Salas</button>
           <button class="cat-btn" onclick="filtrarCat('Comedores', this)">Comedores</button>
           <button class="cat-btn" onclick="filtrarCat('Alcobas', this)">Alcobas</button>
-          <button class="cat-btn" onclick="filtrarCat('Oficina', this)">Oficina</button>
-          <input type="text" class="search-box" id="buscador" placeholder="Buscar mueble por nombre o material..." oninput="renderCatalogo()">
+          <button class="cat-btn" onclick="filtrarCat('Relax', this)">Relax</button>
+          <button class="cat-btn" onclick="filtrarCat('Espumado del Litoral', this)">Espumado del Litoral</button>
+          <button class="cat-btn" onclick="filtrarCat('Inter Espumas', this)">Inter Espumas</button>
+          <button class="cat-btn" onclick="filtrarCat('Serrati', this)">Serrati</button>
+          <input type="text" class="search-box" id="buscador" placeholder="Buscar mueble o colchón por nombre, medida o material..." oninput="renderCatalogo()">
         </div>
 
         <div class="layout">
@@ -212,7 +215,7 @@
         <div class="hero">
           <div>
             <h1>Inventario • Operador</h1>
-            <p>Agrega muebles y ajusta existencias del almacén en una vista dedicada.</p>
+            <p>Agrega muebles o colchones y ajusta existencias del almacén en una vista dedicada.</p>
           </div>
           <div class="action-group">
             <button class="btn btn-secondary" onclick="abrirSubvistaOperador('facturas')">Ver Facturas</button>
@@ -227,12 +230,15 @@
           </div>
 
           <div class="form-row">
-            <input type="text" id="op-inv-nombre" placeholder="Nuevo mueble">
+            <input type="text" id="op-inv-nombre" placeholder="Nuevo mueble o colchón">
             <select id="op-inv-cat">
               <option value="Salas">Salas</option>
               <option value="Comedores">Comedores</option>
               <option value="Alcobas">Alcobas</option>
-              <option value="Oficina">Oficina</option>
+              <option value="Relax">Relax</option>
+              <option value="Espumado del Litoral">Espumado del Litoral</option>
+              <option value="Inter Espumas">Inter Espumas</option>
+              <option value="Serrati">Serrati</option>
             </select>
           </div>
           <div class="form-row">
@@ -240,17 +246,17 @@
             <input type="number" id="op-inv-stock" placeholder="Stock inicial" min="0">
           </div>
           <div class="form-row">
-            <input type="text" id="op-inv-medidas" placeholder="Medidas (ej. 160 x 90 x 76 cm)">
-            <input type="text" id="op-inv-mat" placeholder="Material (ej. Madera cedro)">
+            <input type="text" id="op-inv-medidas" placeholder="Medidas (ej. 190 x 140 cm o 160 x 90 x 76 cm)">
+            <input type="text" id="op-inv-mat" placeholder="Material o referencia (ej. Ortopédico / Madera cedro)">
           </div>
-          <button class="btn btn-add" onclick="agregarMuebleDesdeOperador()">Agregar Mueble al Inventario</button>
+          <button class="btn btn-add" onclick="agregarMuebleDesdeOperador()">Agregar al Inventario</button>
           <p class="msg" id="msg-op-inv"></p>
 
           <div style="overflow-x:auto; margin-top:14px;">
             <table>
               <thead>
                 <tr>
-                  <th>Mueble</th>
+                  <th>Mueble / Colchón</th>
                   <th>Stock</th>
                   <th>Ajuste rápido</th>
                 </tr>
@@ -387,14 +393,17 @@
 
           <div class="admin-grid">
             <div class="panel-box">
-              <h2>Agregar Mueble al Inventario</h2>
+              <h2>Agregar Mueble o Colchón al Inventario</h2>
               <div class="form-row">
-                <input type="text" id="inv-nombre" placeholder="Nombre del mueble">
+                <input type="text" id="inv-nombre" placeholder="Nombre del mueble o colchón">
                 <select id="inv-cat">
                   <option value="Salas">Salas</option>
                   <option value="Comedores">Comedores</option>
                   <option value="Alcobas">Alcobas</option>
-                  <option value="Oficina">Oficina</option>
+                  <option value="Relax">Relax</option>
+                  <option value="Espumado del Litoral">Espumado del Litoral</option>
+                  <option value="Inter Espumas">Inter Espumas</option>
+                  <option value="Serrati">Serrati</option>
                 </select>
               </div>
               <div class="form-row">
@@ -402,10 +411,10 @@
                 <input type="number" id="inv-stock" placeholder="Stock inicial" min="0">
               </div>
               <div class="form-row">
-                <input type="text" id="inv-medidas" placeholder="Medidas (ej. 160 x 90 x 76 cm)">
-                <input type="text" id="inv-mat" placeholder="Material (ej. Madera cedro)">
+                <input type="text" id="inv-medidas" placeholder="Medidas (ej. 190 x 140 cm o 160 x 90 x 76 cm)">
+                <input type="text" id="inv-mat" placeholder="Material o referencia (ej. Ortopédico / Madera cedro)">
               </div>
-              <button class="btn btn-add" onclick="agregarNuevoMueble()">Guardar Mueble en Inventario</button>
+              <button class="btn btn-add" onclick="agregarNuevoMueble()">Guardar en Inventario</button>
               <p class="msg" id="msg-inv"></p>
             </div>
 
@@ -415,7 +424,7 @@
                 <table>
                   <thead>
                     <tr>
-                      <th>Mueble</th>
+                      <th>Mueble / Colchón</th>
                       <th>Precio</th>
                       <th>Stock</th>
                       <th>Acciones</th>

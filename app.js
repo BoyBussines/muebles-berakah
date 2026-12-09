@@ -878,7 +878,7 @@ function agregarMuebleDesdeOperador() {
   renderInventarioOperador();
   if (adminAutenticado) renderInventarioAdmin();
   registrarAccionOperarioInv(
-    `agregó el mueble "${nombre}" (${cat}) con precio ${formatoCOP(precio)} y stock ${stock}`
+    `agregó "${nombre}" (${cat}) con precio ${formatoCOP(precio)} y stock ${stock}`
   );
 
   msg.style.color = "var(--success)";
@@ -923,13 +923,16 @@ function renderCatalogo() {
   const texto = document.getElementById("buscador").value.toLowerCase();
   const filtrados = muebles.filter((m) => {
     const okCat = catActual === "Todos" || m.cat === catActual;
-    const okTxt = m.nombre.toLowerCase().includes(texto) || m.mat.toLowerCase().includes(texto);
+    const okTxt =
+      m.nombre.toLowerCase().includes(texto) ||
+      m.medidas.toLowerCase().includes(texto) ||
+      m.mat.toLowerCase().includes(texto);
     return okCat && okTxt;
   });
 
   const grid = document.getElementById("grid-muebles");
   if (filtrados.length === 0) {
-    grid.innerHTML = `<div class="panel-box"><p class="specs">No hay muebles que coincidan con el filtro.</p></div>`;
+    grid.innerHTML = `<div class="panel-box"><p class="specs">No hay muebles o colchones que coincidan con el filtro.</p></div>`;
     return;
   }
 
@@ -1022,7 +1025,7 @@ function registrarFactura() {
   const msg = document.getElementById("mensaje-pedido");
   if (cotizacion.length === 0) {
     msg.style.color = "var(--danger)";
-    msg.textContent = "Agrega al menos un mueble para registrar la venta.";
+    msg.textContent = "Agrega al menos un mueble o colchón para registrar la venta.";
     return;
   }
 
