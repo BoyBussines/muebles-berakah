@@ -20,6 +20,25 @@ const DESCUENTOS_PERMITIDOS = [0, 10000, 20000, 30000, 40000, 50000];
 const formatoCOP = (n) =>
   new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(n);
 
+/* --- REGLA DE MEDIDAS: SOLO CLOSETS, CAMAS Y SOMIERES --- */
+function tieneMedidasPermitidas(nombre, cat) {
+  const texto = `${nombre || ""} ${cat || ""}`.toLowerCase();
+  return (
+    texto.includes("closet") ||
+    texto.includes("cama") ||
+    texto.includes("somier")
+  );
+}
+
+function obtenerTextoMedidas(item) {
+  if (!tieneMedidasPermitidas(item?.nombre, item?.cat)) {
+    return "";
+  }
+  const med = String(item?.medidas || "").trim();
+  if (!med || med.toLowerCase() === "null") return "";
+  return med;
+}
+
 /* --- FIREBASE CLOUD FIRESTORE --- */
 let dbFirestore = null;
 let firestoreActivo = false;
@@ -487,18 +506,22 @@ function eliminarFacturaAdmin(numeroFactura) {
 
 function renderizarDocumentoFactura(f, permitirEliminarAdmin = false) {
   const filasItems = f.items
-    .map(
-      (it) => `
+    .map((it) => {
+      const med = obtenerTextoMedidas(it);
+      const detalleExtra = med
+        ? `${it.cat} • ${med} • ${it.mat}`
+        : `${it.cat} • ${it.mat}`;
+      return `
       <tr>
         <td><strong>${it.cant}</strong></td>
         <td>
           <strong>${it.nombre}</strong>
-          <div class="specs">${it.cat} • ${it.medidas} • ${it.mat}</div>
+          <div class="specs">${detalleExtra}</div>
         </td>
         <td>${formatoCOP(it.precioUnitario)}</td>
         <td><strong>${formatoCOP(it.subtotal)}</strong></td>
-      </tr>`
-    )
+      </tr>`;
+    })
     .join("");
 
   const subtotalFactura = typeof f.subtotal === "number"
@@ -812,7 +835,10 @@ function agregarMuebleDesdeOperador() {
   const cat = document.getElementById("op-inv-cat").value;
   const precio = Number(document.getElementById("op-inv-precio").value);
   const stock = Number(document.getElementById("op-inv-stock").value);
-  const medidas = document.getElementById("op-inv-medidas").value.trim() || "Medidas estándar";
+  const medidasInput = document.getElementById("op-inv-medidas").value.trim();
+  const medidas = tieneMedidasPermitidas(nombre, cat)
+    ? (medidasInput || "Medidas estándar")
+    : "";
   const mat = document.getElementById("op-inv-mat").value.trim() || "Material de almacén";
   const msg = document.getElementById("msg-op-inv");
 
@@ -881,10 +907,11 @@ function renderCatalogo() {
   const texto = document.getElementById("buscador").value.toLowerCase();
   const filtrados = muebles.filter((m) => {
     const okCat = catActual === "Todos" || m.cat === catActual;
+    const medTxt = obtenerTextoMedidas(m).toLowerCase();
     const okTxt =
-      m.nombre.toLowerCase().includes(texto) ||
-      m.medidas.toLowerCase().includes(texto) ||
-      m.mat.toLowerCase().includes(texto);
+      String(m.nombre || "").toLowerCase().includes(texto) ||
+      medTxt.includes(texto) ||
+      String(m.mat || "").toLowerCase().includes(texto);
     return okCat && okTxt;
   });
 
@@ -895,13 +922,15 @@ function renderCatalogo() {
   }
 
   grid.innerHTML = filtrados
-    .map(
-      (m) => `
+    .map((m) => {
+      const textoMedidas = obtenerTextoMedidas(m);
+      const lineaMedidas = textoMedidas ? `Medidas: ${textoMedidas}<br>` : "";
+      return `
       <article class="card">
         <div>
           <span class="tag">${m.cat} • Stock: ${m.stock}</span>
           <h3>${m.nombre}</h3>
-          <p class="specs">Medidas: ${m.medidas}<br>Material: ${m.mat}</p>
+          <p class="specs">${lineaMedidas}Material: ${m.mat}</p>
         </div>
         <div>
           <div class="price">${formatoCOP(m.precio)}</div>
@@ -909,8 +938,8 @@ function renderCatalogo() {
             ${m.stock <= 0 ? "Sin stock" : "Agregar a venta"}
           </button>
         </div>
-      </article>`
-    )
+      </article>`;
+    })
     .join("");
 }
 
@@ -926,32 +955,37 @@ function agregarAlTicket(id) {
       id: prod.id,
       nombre: prod.nombre,
       cat: prod.cat,
-      medidas: prod.medidas,
+      medidas: obtenerTextoMedidas(prod),
       mat: prod.mat,
       precioUnitario: prod.precio,
       cant: 1
     });
   }
-  document.getElementById("mensaje-pedido").textContent = "";
   renderCotizacion();
 }
 
-function cambiarCantTicket(id, delta) {
-  const prod = muebles.find((m) => m.id === id);
+function cambiarCant(id, delta) {
   const item = cotizacion.find((c) => c.id === id);
-  if (!item) return;
+  const prod = muebles.find((m) => m.id === id);
+  if (!item || !prod) return;
 
   item.cant += delta;
-  if (prod && item.cant > prod.stock) item.cant = prod.stock;
-  if (item.cant <= 0) cotizacion = cotizacion.filter((c) => c.id !== id);
+  if (item.cant <= 0) {
+    cotizacion = cotizacion.filter((c) => c.id !== id);
+  } else if (item.cant > prod.stock) {
+    item.cant = prod.stock;
+  }
   renderCotizacion();
 }
 
 function renderCotizacion() {
   const cont = document.getElementById("lista-cotizacion");
-  const totalCant = cotizacion.reduce((acc, i) => acc + i.cant, 0);
-  document.getElementById("contador-items").textContent =
-    `${totalCant} ${totalCant === 1 ? "mueble" : "muebles"} en venta`;
+  const contadorEl = document.getElementById("contador-items");
+  const totalMuebles = cotizacion.reduce((acc, i) => acc + i.cant, 0);
+
+  if (contadorEl) {
+    contadorEl.textContent = `${totalMuebles} ${totalMuebles === 1 ? "mueble" : "muebles"} en venta`;
+  }
 
   if (cotizacion.length === 0) {
     cont.innerHTML = `<p class="specs">Aún no has agregado muebles al ticket.</p>`;
@@ -964,13 +998,13 @@ function renderCotizacion() {
       (i) => `
       <div class="quote-item">
         <div>
-          <strong>${i.nombre}</strong>
-          <div class="specs">${i.cant} x ${formatoCOP(i.precioUnitario)} = ${formatoCOP(i.precioUnitario * i.cant)}</div>
+          <strong>${i.nombre}</strong><br>
+          <span class="specs">${formatoCOP(i.precioUnitario)} c/u • Subtotal: ${formatoCOP(i.precioUnitario * i.cant)}</span>
         </div>
         <div class="qty-btns">
-          <button onclick="cambiarCantTicket(${i.id}, -1)">-</button>
+          <button onclick="cambiarCant(${i.id}, -1)">-</button>
           <span>${i.cant}</span>
-          <button onclick="cambiarCantTicket(${i.id}, 1)">+</button>
+          <button onclick="cambiarCant(${i.id}, 1)">+</button>
         </div>
       </div>`
     )
@@ -980,77 +1014,70 @@ function renderCotizacion() {
 }
 
 function registrarFactura() {
+  const cedula = document.getElementById("cliente-cedula").value.trim();
+  const cliente = document.getElementById("cliente-nombre").value.trim();
+  const telefono = document.getElementById("cliente-telefono").value.trim();
+  const metodo = document.getElementById("metodo-venta").value;
   const msg = document.getElementById("mensaje-pedido");
+
+  if (!cedula || !cliente) {
+    msg.style.color = "var(--danger)";
+    msg.textContent = "Ingresa la cédula y el nombre del cliente.";
+    return;
+  }
   if (cotizacion.length === 0) {
     msg.style.color = "var(--danger)";
-    msg.textContent = "Agrega al menos un mueble o colchón para registrar la venta.";
+    msg.textContent = "Agrega al menos un mueble o colchón a la venta.";
     return;
   }
 
-  const cedula = document.getElementById("cliente-cedula").value.trim();
-  const nombreCliente = document.getElementById("cliente-nombre").value.trim();
-  const telefono = document.getElementById("cliente-telefono").value.trim();
-  const metodo = document.getElementById("metodo-venta").value;
-  const dineroPagadoRaw = document.getElementById("dinero-pagado").value.trim();
-
-  if (!cedula || !nombreCliente || !telefono || dineroPagadoRaw === "") {
-    msg.style.color = "var(--danger)";
-    msg.textContent = "Por favor llena todos los campos de la factura (cédula, nombre, teléfono y dinero pagado).";
-    return;
+  for (const item of cotizacion) {
+    const prod = muebles.find((m) => m.id === item.id);
+    if (!prod || item.cant > prod.stock) {
+      msg.style.color = "var(--danger)";
+      msg.textContent = `Stock insuficiente para "${item.nombre}".`;
+      return;
+    }
   }
 
   const { subtotal, descuento, total, pagado, devuelta } = calcularTotalesVenta();
-
-  if (metodo !== "Plan Separado" && pagado < total) {
-    msg.style.color = "var(--danger)";
-    msg.textContent = "El dinero pagado por el cliente es menor al total a pagar.";
-    return;
-  }
-
-  clientes[cedula] = { nombre: nombreCliente, telefono };
-  guardarClienteFirestore(cedula, clientes[cedula]);
+  const dineroPagadoFinal = pagado > 0 ? pagado : total;
 
   cotizacion.forEach((item) => {
     const prod = muebles.find((m) => m.id === item.id);
-    if (prod) {
-      prod.stock = Math.max(prod.stock - item.cant, 0);
-      guardarMuebleFirestore(prod);
-    }
+    prod.stock -= item.cant;
+    guardarMuebleFirestore(prod);
   });
+
+  clientes[cedula] = { nombre: cliente, telefono };
+  guardarClienteFirestore(cedula, { nombre: cliente, telefono });
 
   const ahora = new Date();
   const numero = `FAC-${String(facturas.length + 1).padStart(3, "0")}`;
-  const fecha = ahora.toLocaleString("es-CO");
-
   const nuevaFactura = {
     numero,
-    fecha,
-    anio: ahora.getFullYear(),
-    mes: ahora.getMonth(),
+    fecha: ahora.toLocaleString("es-CO"),
+    timestamp: ahora.getTime(),
     cedula,
-    cliente: nombreCliente,
+    cliente,
     telefono,
     metodo,
-    subtotal,
-    descuento,
-    dineroPagado: pagado,
-    devuelta,
     items: cotizacion.map((i) => ({
-      nombre: i.nombre,
-      cat: i.cat,
-      medidas: i.medidas,
-      mat: i.mat,
-      precioUnitario: i.precioUnitario,
-      cant: i.cant,
+      ...i,
+      medidas: obtenerTextoMedidas(i),
       subtotal: i.precioUnitario * i.cant
     })),
-    total
+    subtotal,
+    descuento,
+    total,
+    dineroPagado: dineroPagadoFinal,
+    devuelta: Math.max(dineroPagadoFinal - total, 0)
   };
 
   facturas.unshift(nuevaFactura);
   guardarFacturaFirestore(nuevaFactura);
-
   cotizacion = [];
+
   document.getElementById("cliente-cedula").value = "";
   document.getElementById("cliente-nombre").value = "";
   document.getElementById("cliente-telefono").value = "";
@@ -1062,22 +1089,86 @@ function registrarFactura() {
   refrescarTodasLasVistas();
 
   msg.style.color = "var(--success)";
-  msg.textContent = `${numero} registrada • Rebaja: ${formatoCOP(descuento)} • Devuelta: ${formatoCOP(devuelta)}`;
+  msg.textContent = `Factura ${numero} registrada por ${formatoCOP(total)}.`;
 }
 
-/* --- ADMINISTRADOR --- */
+/* --- ADMINISTRADOR: RESUMEN, CLIENTES E INVENTARIO --- */
+function obtenerGananciasMesActual() {
+  const ahora = new Date();
+  const mesActual = ahora.getMonth();
+  const anioActual = ahora.getFullYear();
+
+  const facturasMes = facturas.filter((f) => {
+    if (typeof f.timestamp === "number") {
+      const d = new Date(f.timestamp);
+      return d.getMonth() === mesActual && d.getFullYear() === anioActual;
+    }
+    return true;
+  });
+
+  const totalMes = facturasMes.reduce((acc, f) => acc + (Number(f.total) || 0), 0);
+  const nombreMes = ahora.toLocaleDateString("es-CO", { month: "long", year: "numeric" });
+  return { totalMes, cantidadMes: facturasMes.length, nombreMes };
+}
+
+function renderResumenAdmin() {
+  const { totalMes, cantidadMes, nombreMes } = obtenerGananciasMesActual();
+  document.getElementById("etiqueta-mes-actual").textContent = nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1);
+  document.getElementById("conteo-facturas-mes").textContent = `Facturas del mes: ${cantidadMes}`;
+  document.getElementById("ganancias-mes").textContent = formatoCOP(totalMes);
+  document.getElementById("detalle-ganancias-mes").textContent =
+    `${cantidadMes} ${cantidadMes === 1 ? "factura registrada" : "facturas registradas"} en este mes.`;
+
+  const histEl = document.getElementById("historial-ingresos-op");
+  if (registrosOperarioInv.length === 0) {
+    histEl.innerHTML = "El operador aún no ha realizado cambios en el inventario.";
+  } else {
+    histEl.innerHTML = registrosOperarioInv
+      .map((r) => `<div style="margin-bottom:6px;">• <strong>${r.fecha}:</strong> ${r.detalle}</div>`)
+      .join("");
+  }
+
+  const consultaCliente = (document.getElementById("buscar-cliente-admin")?.value || "").trim().toLowerCase();
+  const entriesClientes = Object.entries(clientes).filter(([ced, info]) => {
+    const nom = typeof info === "string" ? info : (info?.nombre || "");
+    if (!consultaCliente) return true;
+    return String(ced).toLowerCase().includes(consultaCliente) || String(nom).toLowerCase().includes(consultaCliente);
+  });
+
+  document.getElementById("total-clientes").textContent = Object.keys(clientes).length;
+  const tbodyClientes = document.getElementById("tabla-clientes-admin");
+
+  if (entriesClientes.length === 0) {
+    tbodyClientes.innerHTML = `<tr><td colspan="2" class="specs">No hay clientes registrados que coincidan con la búsqueda.</td></tr>`;
+  } else {
+    tbodyClientes.innerHTML = entriesClientes
+      .map(([ced, info]) => {
+        const nombre = typeof info === "string" ? info : (info?.nombre || "Sin nombre");
+        return `
+          <tr>
+            <td><strong>${ced}</strong></td>
+            <td>${nombre}</td>
+          </tr>`;
+      })
+      .join("");
+  }
+}
+
 function agregarNuevoMueble() {
   const nombre = document.getElementById("inv-nombre").value.trim();
   const cat = document.getElementById("inv-cat").value;
   const precio = Number(document.getElementById("inv-precio").value);
   const stock = Number(document.getElementById("inv-stock").value);
-  const medidas = document.getElementById("inv-medidas").value.trim() || "Medidas estándar";
+  const medidasInput = document.getElementById("inv-medidas").value.trim();
+  const medidas = tieneMedidasPermitidas(nombre, cat)
+    ? (medidasInput || "Medidas estándar")
+    : "";
   const mat = document.getElementById("inv-mat").value.trim() || "Material de almacén";
-  const msgInv = document.getElementById("msg-inv");
+  const msg = document.getElementById("msg-inv");
 
   if (!nombre || precio <= 0 || isNaN(stock) || stock < 0) {
-    msgInv.style.color = "var(--danger)";
-    msgInv.textContent = "Completa nombre, precio mayor a 0 y stock válido.";
+    msg.style.color = "var(--danger)";
+    msg.textContent = "Completa nombre, precio válido y stock.";
     return;
   }
 
@@ -1091,12 +1182,9 @@ function agregarNuevoMueble() {
 
   guardarDatos();
   guardarMuebleFirestore(nuevoMueble);
-  renderCatalogo();
-  renderInventarioOperador();
-  renderInventarioAdmin();
-
-  msgInv.style.color = "var(--success)";
-  msgInv.textContent = `"${nombre}" agregado al inventario.`;
+  refrescarTodasLasVistas();
+  msg.style.color = "var(--success)";
+  msg.textContent = `"${nombre}" agregado al inventario.`;
 }
 
 function ajustarStock(id, delta) {
@@ -1105,9 +1193,7 @@ function ajustarStock(id, delta) {
   prod.stock = Math.max(prod.stock + delta, 0);
   guardarDatos();
   guardarMuebleFirestore(prod);
-  renderCatalogo();
-  renderInventarioOperador();
-  renderInventarioAdmin();
+  refrescarTodasLasVistas();
 }
 
 function eliminarMueble(id) {
@@ -1115,78 +1201,11 @@ function eliminarMueble(id) {
   cotizacion = cotizacion.filter((c) => c.id !== id);
   guardarDatos();
   borrarMuebleFirestore(id);
-  renderCatalogo();
-  renderCotizacion();
-  renderInventarioOperador();
-  renderInventarioAdmin();
-}
-
-function renderResumenAdmin() {
-  const ahora = new Date();
-  const mesActual = ahora.getMonth();
-  const anioActual = ahora.getFullYear();
-  const nombreMes = ahora.toLocaleDateString("es-CO", { month: "long", year: "numeric" });
-
-  document.getElementById("etiqueta-mes-actual").textContent = nombreMes;
-
-  const facturasMes = facturas.filter((f) => {
-    if (typeof f.mes === "number" && typeof f.anio === "number") {
-      return f.mes === mesActual && f.anio === anioActual;
-    }
-    return true;
-  });
-
-  const gananciasMes = facturasMes.reduce((acc, f) => acc + f.total, 0);
-  document.getElementById("conteo-facturas-mes").textContent = `Facturas del mes: ${facturasMes.length}`;
-  document.getElementById("ganancias-mes").textContent = formatoCOP(gananciasMes);
-  document.getElementById("detalle-ganancias-mes").textContent =
-    `${facturasMes.length} ${facturasMes.length === 1 ? "factura registrada" : "facturas registradas"} en ${nombreMes}.`;
-
-  const histEl = document.getElementById("historial-ingresos-op");
-  if (registrosOperarioInv.length === 0) {
-    histEl.textContent = "El operador aún no ha realizado cambios en el inventario.";
-  } else {
-    histEl.innerHTML = registrosOperarioInv
-      .map((r) => `<div style="margin-bottom:6px;">• <strong>${r.fecha}</strong> — ${r.detalle}</div>`)
-      .join("");
-  }
-
-  const entradasClientes = Object.entries(clientes);
-  const consultaCliente = (document.getElementById("buscar-cliente-admin")?.value || "").trim().toLowerCase();
-  const clientesFiltrados = consultaCliente
-    ? entradasClientes.filter(([cedula, info]) => {
-        const nombre = typeof info === "string" ? info : info.nombre || "";
-        return String(cedula).toLowerCase().includes(consultaCliente) || nombre.toLowerCase().includes(consultaCliente);
-      })
-    : entradasClientes;
-
-  document.getElementById("total-clientes").textContent = consultaCliente
-    ? `${clientesFiltrados.length} de ${entradasClientes.length}`
-    : entradasClientes.length;
-
-  const tbodyClientes = document.getElementById("tabla-clientes-admin");
-
-  if (entradasClientes.length === 0) {
-    tbodyClientes.innerHTML = `<tr><td colspan="2" class="specs">No hay clientes registrados.</td></tr>`;
-  } else if (clientesFiltrados.length === 0) {
-    tbodyClientes.innerHTML = `<tr><td colspan="2" class="specs">No se encontraron clientes con "${consultaCliente}".</td></tr>`;
-  } else {
-    tbodyClientes.innerHTML = clientesFiltrados
-      .map(([cedula, info]) => {
-        const nombre = typeof info === "string" ? info : info.nombre;
-        return `
-          <tr>
-            <td><strong>${cedula}</strong></td>
-            <td>${nombre}</td>
-          </tr>`;
-      })
-      .join("");
-  }
+  refrescarTodasLasVistas();
 }
 
 function renderInventarioAdmin() {
   document.getElementById("total-referencias").textContent = muebles.length;
-
   const tbody = document.getElementById("tabla-inventario");
   tbody.innerHTML = muebles
     .map(
@@ -1198,9 +1217,8 @@ function renderInventarioAdmin() {
         <td>
           <div class="action-group">
             <button class="btn btn-secondary btn-sm" onclick="ajustarStock(${m.id}, 1)">+1</button>
-            <button class="btn btn-secondary btn-sm" onclick="ajustarStock(${m.id}, 5)">+5</button>
             <button class="btn btn-secondary btn-sm" onclick="ajustarStock(${m.id}, -1)">-1</button>
-            <button class="btn btn-danger btn-sm" onclick="eliminarMueble(${m.id})">Borrar</button>
+            <button class="btn btn-danger btn-sm" onclick="eliminarMueble(${m.id})">Eliminar</button>
           </div>
         </td>
       </tr>`
@@ -1208,16 +1226,6 @@ function renderInventarioAdmin() {
     .join("");
 }
 
-function renderAdmin() {
-  renderResumenAdmin();
-  renderInventarioAdmin();
-  renderFacturasAdmin();
-}
-
-// Inicialización
-actualizarContadorFacturasTop();
-renderCatalogo();
-renderCotizacion();
-renderInventarioOperador();
-renderFacturasOperador();
+/* --- ARRANQUE INICIAL --- */
 inicializarFirestore();
+refrescarTodasLasVistas();
